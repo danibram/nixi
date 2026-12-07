@@ -21,4 +21,4 @@ The deploy key is `~/.ssh/hoth_deploy_ed25519`. To rotate it, authorize the new 
 
 ## When Tailscale is down
 
-SSH on hoth only listens on Tailscale. Open hoth's web console in Hetzner Cloud, sign in as `luke` with the console password (`hoth_console_password.age`) and run `sudo systemctl restart tailscaled`.
+SSH on hoth listens on Tailscale and on WireGuard. From the home LAN, `just ssh hoth-wg` jumps through scarif to `10.200.200.1`. If that fails too, open hoth's web console in Hetzner Cloud and sign in as `luke`. `hoth_console_password.age` holds only the password's hash, so keep the password itself in your password manager. At the GRUB menu you can also boot an older configuration, and Hetzner's rescue system mounts the disk when nothing boots.

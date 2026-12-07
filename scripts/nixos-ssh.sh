@@ -2,18 +2,28 @@
 # Open an SSH session to a host with its pinned host key and deploy key,
 # independent of ~/.ssh/config.
 #
-#   scripts/nixos-ssh.sh <hoth|scarif|scarif2> [command...]
+#   scripts/nixos-ssh.sh <hoth|hoth-wg|scarif|scarif2> [command...]
+#
+# hoth-wg reaches hoth over WireGuard through scarif's LAN address, for when
+# Tailscale is down.
 set -euo pipefail
 
 profile=${1:?host}
 shift
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 
+jump=
 case "$profile" in
   hoth)
     host=hoth
     address=hoth.tail68e555.ts.net
     user=luke
+    ;;
+  hoth-wg)
+    host=hoth
+    address=10.200.200.1
+    user=luke
+    jump=scarif-jump
     ;;
   scarif|scarif2)
     host=scarif
@@ -34,6 +44,12 @@ ssh_dir=$(mktemp -d /tmp/nixi-ssh.XXXXXXXX)
 trap 'rm -rf "$ssh_dir"' EXIT
 
 cat > "$ssh_dir/config" <<EOF
+Host scarif-jump
+  HostName 10.0.0.2
+  User scarif-deploy
+  HostKeyAlias scarif
+  IdentityFile ~/.ssh/scarif_deploy_ed25519
+
 Host *
   Port 69
   HostKeyAlias $host
@@ -47,5 +63,5 @@ Host *
   ServerAliveInterval 15
 EOF
 
-cp "$root/hosts/$host/known_hosts" "$ssh_dir/known_hosts"
-ssh -F "$ssh_dir/config" "$user@$address" "$@"
+cat "$root/hosts/hoth/known_hosts" "$root/hosts/scarif/known_hosts" > "$ssh_dir/known_hosts"
+ssh -F "$ssh_dir/config" ${jump:+-J "$jump"} "$user@$address" "$@"

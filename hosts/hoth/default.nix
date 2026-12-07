@@ -39,11 +39,13 @@
     memoryPercent = 50;
   };
 
-  # SSH listens on port 69 and only over Tailscale. If Tailscale is down, use
-  # the Hetzner web console (see terraform/README.md).
+  # SSH listens on port 69 over Tailscale and over WireGuard. wg0 has a single
+  # peer, scarif, so `just ssh hoth-wg` jumps through scarif when Tailscale is
+  # down. If both fail, use the Hetzner web console (see terraform/README.md).
   services.openssh.ports = lib.mkForce [ 69 ];
   services.openssh.openFirewall = false;
   networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports;
+  networking.firewall.interfaces.${config.services.wireguard-server.interface}.allowedTCPPorts = config.services.openssh.ports;
   services.openssh.settings.KbdInteractiveAuthentication = false;
 
   services.fail2ban.jails.sshd.settings.port = "69";

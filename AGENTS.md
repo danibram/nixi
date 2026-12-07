@@ -26,7 +26,7 @@ Read the [README](README.md) first. These rules apply to people and agents alike
 
 ## Machines and access
 
-- `just ssh hoth` connects as `luke` over Tailscale. `just ssh scarif` uses the LAN and `just ssh scarif2` Tailscale, as `scarif-deploy`. Both use port 69 and the host keys in `hosts/<host>/known_hosts`.
-- hoth only accepts 80 and 443 from Cloudflare, SSH only over Tailscale, and Caddy metrics only over WireGuard. If Tailscale is down, use the Hetzner web console (see `terraform/README.md`).
+- `just ssh hoth` connects as `luke` over Tailscale. `just ssh hoth-wg` reaches hoth over WireGuard through scarif's LAN address, for when Tailscale is down. `just ssh scarif` uses the LAN and `just ssh scarif2` Tailscale, as `scarif-deploy`. All use port 69 and the host keys in `hosts/<host>/known_hosts`.
+- hoth only accepts 80 and 443 from Cloudflare, SSH over Tailscale and WireGuard, and Caddy metrics only over WireGuard. If neither path works, use the Hetzner web console (see `terraform/README.md`).
 - scarif opens SSH, Samba, NFS and HTTPS on its LAN interface. Clients reach Immich at `https://photos.local.dbr.io`, which Tailscale routes from outside home. Over WireGuard, hoth reaches only Immich (2283) and the copyparty gateway (3924).
 - tailscaled accepts every port on `tailscale0` before the NixOS firewall runs, on both hosts. A `networking.firewall.interfaces.tailscale0` rule restricts nothing; bind a service to `127.0.0.1` or limit it in Tailscale's access rules.
