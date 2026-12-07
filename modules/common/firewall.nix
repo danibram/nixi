@@ -1,5 +1,11 @@
 # scarif's firewall: LAN clients and Tailscale devices reach SSH, the local
-# HTTPS sites, Samba and Immich. hoth reaches only what wg0 opens.
+# HTTPS sites and Samba. Immich is only reachable through Caddy
+# (photos.local.dbr.io) and, for hoth, through wg0.
+#
+# tailscaled puts `-i tailscale0 -j ACCEPT` in its ts-input chain before
+# nixos-fw, so the tailscale0 rules below do not restrict anything: every port
+# that listens beyond loopback is reachable from the tailnet. Only Tailscale's
+# access rules limit that.
 { network, ... }:
 
 let
@@ -8,7 +14,6 @@ let
       69    # SSH
       139   # Samba (NetBIOS session)
       445   # Samba (SMB)
-      2283  # Immich, for apps that use the address directly
     ];
     allowedUDPPorts = [
       137   # Samba (NetBIOS name service)
