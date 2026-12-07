@@ -102,6 +102,13 @@ in
       };
     };
 
+    firewallInterfaces = lib.mkOption {
+      type = lib.types.nullOr (lib.types.listOf lib.types.str);
+      default = null;
+      example = [ "enp7s0" "tailscale0" ];
+      description = "Interfaces on which the firewall opens 80 and 443. Null opens them on every interface.";
+    };
+
     virtualHosts = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule {
         options = {
@@ -239,9 +246,13 @@ in
     };
 
     # Open HTTP and HTTPS ports
-    networking.firewall.allowedTCPPorts = [ 80 443 ];
-    networking.firewall.interfaces = lib.mkIf (cfg.metrics.enable && cfg.metrics.firewallInterface != null) {
-      ${cfg.metrics.firewallInterface}.allowedTCPPorts = [ cfg.metrics.port ];
-    };
+    networking.firewall.allowedTCPPorts = lib.mkIf (cfg.firewallInterfaces == null) [ 80 443 ];
+    networking.firewall.interfaces = lib.mkMerge [
+      (lib.mkIf (cfg.firewallInterfaces != null)
+        (lib.genAttrs cfg.firewallInterfaces (_: { allowedTCPPorts = [ 80 443 ]; })))
+      (lib.mkIf (cfg.metrics.enable && cfg.metrics.firewallInterface != null) {
+        ${cfg.metrics.firewallInterface}.allowedTCPPorts = [ cfg.metrics.port ];
+      })
+    ];
   });
 }

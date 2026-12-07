@@ -1,4 +1,4 @@
-{ config, inputs, ... }:
+{ config, inputs, network, ... }:
 
 {
   # Caddy reverse proxy with HTTPS for local services
@@ -7,6 +7,7 @@
     enable = true;
     email = "info@dbr.io";
     baseDomain = "local.dbr.io";
+    firewallInterfaces = [ network.scarif.lanInterface "tailscale0" ];
     cloudflareApiTokenFile = config.age.secrets.cloudflare_api_token.path;
 
     # Per-host traffic metrics for the local Prometheus (loopback only).

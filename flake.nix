@@ -32,7 +32,10 @@
   in {
     nixosConfigurations.hoth = nixpkgs.lib.nixosSystem {
       inherit system;
-      specialArgs = { inherit inputs; };
+      specialArgs = {
+        inherit inputs;
+        network = import ./hosts/network.nix;
+      };
       modules = common ++ [
         ./modules/caddy.nix
         ./modules/journal-retention.nix

@@ -34,6 +34,12 @@ in {
       default = 8000;
     };
 
+    openFirewall = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Open the metrics port on every interface. Prometheus on the same host does not need it.";
+    };
+
     deviceName = mkOption {
       type = types.str;
       default = "tasmota";
@@ -83,6 +89,6 @@ in {
       };
     };
 
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
   };
 }

@@ -147,9 +147,10 @@
 
   services.nfs-server = {
     enable = true;
+    firewallInterfaces = [ network.scarif.lanInterface "tailscale0" ];
     exportPath = "/mnt/media";
     allowedNetwork = "10.0.0.0/24";
-    async = true;  # Safe with ZFS, reduces disk wake-ups
+    async = true;  # Faster writes; a crash can lose the last seconds of writes
 
     # Security: map all clients to luke:users
     allSquash = true;

@@ -13,14 +13,14 @@
     grafana = {
       enable = true;
       port = 3000;
-      listenAddress = "0.0.0.0";  # Listen on all interfaces
+      listenAddress = "127.0.0.1";  # Caddy serves it as *.local.dbr.io
       enableGrizzly = true; # Install grizzly tool for managing dashboards as code
     };
 
     prometheus = {
       enable = true;
       port = 9090;
-      listenAddress = "0.0.0.0";  # Listen on all interfaces
+      listenAddress = "127.0.0.1";  # Caddy serves it as *.local.dbr.io
       enableNodeExporter = true;
       enableSmartctlExporter = false;  # Disabled: would wake disks constantly
       enableZfsExporter = false;       # Disabled: would wake disks constantly

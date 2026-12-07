@@ -34,6 +34,12 @@ in {
       description = "Path to export via NFS";
     };
 
+    firewallInterfaces = mkOption {
+      type = types.listOf types.str;
+      example = [ "enp7s0" ];
+      description = "Interfaces on which the firewall opens the NFS, rpcbind, statd, lockd and mountd ports.";
+    };
+
     allowedNetwork = mkOption {
       type = types.str;
       example = "192.0.2.0/24";
@@ -114,22 +120,11 @@ in {
       '';
     };
 
-    # Open NFS ports in firewall
-    networking.firewall = {
-      allowedTCPPorts = [
-        2049  # NFS
-        4000  # statd
-        4001  # lockd
-        4002  # mountd
-        111   # rpcbind (portmapper)
-      ];
-      allowedUDPPorts = [
-        2049  # NFS
-        4000  # statd
-        4001  # lockd
-        4002  # mountd
-        111   # rpcbind
-      ];
-    };
+    # Open the NFS ports only where clients are.
+    networking.firewall.interfaces = genAttrs cfg.firewallInterfaces (_: rec {
+      # nfs, statd, lockd, mountd, rpcbind
+      allowedTCPPorts = [ 2049 4000 4001 4002 111 ];
+      allowedUDPPorts = allowedTCPPorts;
+    });
   };
 }

@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, network, ... }:
 
 {
 
@@ -13,7 +13,6 @@
     ../../modules/common/users.nix
     ../../modules/common/telegram-notify.nix
     ../../modules/common/fail2ban.nix
-    ../../modules/common/tailscale.nix
     ../../modules/common/firewall-cloud.nix
     ../../modules/common/podman.nix
     ../../modules/services/copyparty/public-proxy.nix
@@ -35,14 +34,13 @@
     memoryPercent = 50;
   };
 
-  # SSH on port 69 (keep 22 enabled too to avoid lockouts
-  # during early provisioning / nixos-infect transitions).
+  # SSH listens on port 69 and only over Tailscale. If Tailscale is down, use
+  # the Hetzner web console (see terraform/README.md).
   services.openssh.ports = lib.mkForce [ 69 ];
   services.openssh.openFirewall = false;
   networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts = config.services.openssh.ports;
   services.openssh.settings.KbdInteractiveAuthentication = false;
 
-  # Fail2ban: protect SSH on both 22 and 69
   services.fail2ban.jails.sshd.settings.port = "69";
 
   # Hetzner Cloud VM (KVM/QEMU) — needs virtio_* drivers in the initrd to
@@ -296,8 +294,12 @@
     };
   };
 
-  services.tailscale-vpn = {
+  # tailscaled-autoconnect logs in with the key only when the node needs it,
+  # and fails loudly if the key is rejected.
+  services.tailscale = {
     enable = true;
+    openFirewall = true;
+    useRoutingFeatures = "client";
     authKeyFile = config.age.secrets.tailscale_auth_key.path;
   };
 
@@ -341,6 +343,7 @@
 
   services.wireguard-server = {
     enable = true;
+    externalInterface = network.hoth.publicInterface;
     port = 51820;
     privateKeyFile = config.age.secrets.wireguard_server_private_key.path;
     address = "10.200.200.1/24";

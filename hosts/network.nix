@@ -1,4 +1,7 @@
 {
+  hoth.publicInterface = "enp1s0";
+  scarif.lanInterface = "enp7s0";
+
   wireguard = rec {
     prefixLength = 24;
     subnet = "10.200.200.0/${toString prefixLength}";

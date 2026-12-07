@@ -1,33 +1,30 @@
-# Firewall configuration
-{ ... }:
+# scarif's firewall: LAN clients and Tailscale devices reach SSH, the local
+# HTTPS sites, Samba and Immich. hoth reaches only what wg0 opens.
+{ network, ... }:
 
+let
+  trusted = {
+    allowedTCPPorts = [
+      69    # SSH
+      139   # Samba (NetBIOS session)
+      445   # Samba (SMB)
+      2283  # Immich, for apps that use the address directly
+    ];
+    allowedUDPPorts = [
+      137   # Samba (NetBIOS name service)
+      138   # Samba (NetBIOS datagram)
+    ];
+  };
+in
 {
+  services.openssh.openFirewall = false;
+
   networking.firewall = {
     enable = true;
-
-    # Allowed TCP ports
-    allowedTCPPorts = [
-      22    # SSH
-      139   # Samba (NetBIOS Session)
-      445   # Samba (SMB)
-     9091  # Transmission web UI
-     51413 # Transmission peer port
-     2283  # Immich
-     3923  # Copyparty
-     3000  # Grafana
-     9090  # Prometheus
-     8080  # Homepage
-    ];
-
-    # Allowed UDP ports
-    allowedUDPPorts = [
-      137   # Samba (NetBIOS Name Service)
-      138   # Samba (NetBIOS Datagram)
-      5353  # Avahi/mDNS (network discovery)
-      51413 # Transmission peer port (UDP)
-    ];
-
-    # Log denied connections (useful for debugging)
+    interfaces.${network.scarif.lanInterface} = trusted // {
+      allowedUDPPorts = trusted.allowedUDPPorts ++ [ 5353 ];  # mDNS
+    };
+    interfaces.tailscale0 = trusted;
     logRefusedConnections = true;
   };
 }

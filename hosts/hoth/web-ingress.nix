@@ -1,8 +1,8 @@
-{ config, lib, ... }:
+{ config, lib, network, ... }:
 
 let
   cloudflare = lib.partition (range: lib.hasInfix ":" range) config.services.caddy-proxy.trustedProxies;
-  publicWeb = "-i enp1s0 -p tcp -m multiport --dports 80,443";
+  publicWeb = "-i ${network.hoth.publicInterface} -p tcp -m multiport --dports 80,443";
   sources = ranges: lib.escapeShellArg (lib.concatStringsSep "," ranges);
 in
 {

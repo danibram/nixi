@@ -43,23 +43,35 @@ in {
       description = "WireGuard server IP address";
     };
 
+    interface = mkOption {
+      type = types.str;
+      default = "wg0";
+      description = "Name of the WireGuard interface.";
+    };
+
     externalInterface = mkOption {
       type = types.str;
-      default = "eth0";
-      description = "External network interface for NAT (usually eth0 or ens3 on Hetzner)";
+      example = "enp1s0";
+      description = "Public interface that peer traffic is masqueraded through.";
+    };
+
+    nat = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Masquerade IPv4 traffic from peers out of externalInterface. Disable for an overlay-only network.";
     };
   };
 
   config = mkIf cfg.enable {
-    # Enable IP forwarding for NAT
-    boot.kernel.sysctl."net.ipv4.ip_forward" = mkDefault true;
-    boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = mkDefault true;
+    # IPv4 forwarding for NAT. IPv6 forwarding stays off: NAT is IPv4 only and
+    # forwarding makes the kernel ignore router advertisements.
+    boot.kernel.sysctl."net.ipv4.ip_forward" = mkIf cfg.nat (mkDefault true);
 
     # Open WireGuard port in firewall
     networking.firewall.allowedUDPPorts = [ cfg.port ];
 
     # WireGuard interface
-    networking.wireguard.interfaces.wg0 = {
+    networking.wireguard.interfaces.${cfg.interface} = {
       listenPort = cfg.port;
       privateKeyFile = cfg.privateKeyFile;
       ips = [ cfg.address ];
@@ -71,10 +83,10 @@ in {
     };
 
     # Enable NAT/masquerade for traffic from WireGuard tunnel
-    networking.nat = {
+    networking.nat = mkIf cfg.nat {
       enable = true;
       enableIPv6 = false;
-      internalInterfaces = [ "wg0" ];
+      internalInterfaces = [ cfg.interface ];
       externalInterface = cfg.externalInterface;
     };
   };
