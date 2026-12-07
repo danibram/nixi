@@ -6,6 +6,7 @@ from prometheus_client import start_http_server, Gauge
 TASMOTA_IP = os.environ["TASMOTA_IP"]
 USER = os.environ["TASMOTA_USER"]
 PASS = os.environ["TASMOTA_PASS"]
+ADDR = os.environ.get("EXPORTER_ADDR", "127.0.0.1")
 PORT = int(os.environ.get("EXPORTER_PORT", "8000"))
 DEVICE_NAME = os.environ.get("DEVICE_NAME", "tasmota")
 
@@ -42,7 +43,7 @@ def fetch_tasmota_data():
         print(f"Could not read {TASMOTA_IP}: {type(e).__name__}", flush=True)
 
 if __name__ == "__main__":
-    start_http_server(PORT)
+    start_http_server(PORT, addr=ADDR)
     while True:
         fetch_tasmota_data()
         time.sleep(30)

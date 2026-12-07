@@ -29,6 +29,12 @@ in {
       description = "Runtime path of an environment file that contains `TASMOTA_PASS=<password>`.";
     };
 
+    listenAddress = mkOption {
+      type = types.str;
+      default = "127.0.0.1";
+      description = "Address the metrics server listens on. Prometheus on the same host reads it over loopback.";
+    };
+
     port = mkOption {
       type = types.port;
       default = 8000;
@@ -37,7 +43,7 @@ in {
     openFirewall = mkOption {
       type = types.bool;
       default = false;
-      description = "Open the metrics port on every interface. Prometheus on the same host does not need it.";
+      description = "Open the metrics port on every interface. Only useful with a `listenAddress` other than loopback.";
     };
 
     deviceName = mkOption {
@@ -74,6 +80,7 @@ in {
         Environment = [
           "TASMOTA_IP=${cfg.tasmotaIp}"
           "TASMOTA_USER=${cfg.username}"
+          "EXPORTER_ADDR=${cfg.listenAddress}"
           "EXPORTER_PORT=${toString cfg.port}"
           "DEVICE_NAME=${cfg.deviceName}"
         ];
