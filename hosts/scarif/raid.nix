@@ -1,51 +1,19 @@
 { config, pkgs, lib, ... }:
 
 let
-  # Script de notificación para ZFS
-  notify-zfs = pkgs.writeShellScriptBin "notify-zfs" ''
-    # ZED nos pasará información del evento
-    POOL="ahch-to"
-    # Si ZED se ejecuta, suele pasar el nombre del pool en ZEVENT_POOL
-    EVENT="''${1:-"Evento Desconocido"}"
-
-    # Mapeo de iconos
-    case "$EVENT" in
-      "scrub_finish") ICON="✅"; SEV="success"; MSG="Scrub finalizado sin errores." ;;
-      "scrub_errors") ICON="🚨"; SEV="error";   MSG="¡Errores encontrados durante el Scrub!" ;;
-      "data")         ICON="❌"; SEV="error";   MSG="Fallo de integridad de datos detectado." ;;
-      *)              ICON="⚠️"; SEV="warning"; MSG="Cambio de estado en el pool detectado." ;;
+  # ZED runs every executable in zed.d whose name starts with an event subclass
+  # or with "all-". This one filters the subclasses it reports.
+  zedNotifier = pkgs.writeShellScript "all-telegram.sh" ''
+    case "$ZEVENT_SUBCLASS" in
+      scrub_finish) severity=success ;;
+      statechange|data|io|checksum|scrub_errors|resilver_finish) severity=error ;;
+      *) exit 0 ;;
     esac
-
-    MESSAGE=$(printf "%s <b>ZFS • %s</b>\n<b>Pool:</b> %s\n<b>Detalle:</b> %s" \
-              "$ICON" "${config.networking.hostName}" "$POOL" "$MSG")
-
     /run/current-system/sw/bin/notify \
-      -t "Alerta de ZFS" \
-      -s "$SEV" \
-      -m "$MESSAGE"
-  '';
-
-  # Definimos el script que ZED ejecutará
-  zed-notifier = pkgs.writeShellScript "notify-zfs-event.sh" ''
-    # ZED pasa variables de entorno (ZEVENT_POOL, ZEVENT_CLASS, etc.)
-    # Solo actuamos en eventos importantes para no despertar logs innecesarios
-    case "$ZEVENT_CLASS" in
-      statechange|scrub.finish|scrub.errors|data|ereport.*)
-
-        # Mapeo de iconos
-        ICON="⚠️"
-        [ "$ZEVENT_CLASS" = "scrub.finish" ] && ICON="✅"
-        [ "$ZEVENT_CLASS" = "data" ] && ICON="🚨"
-
-        MESSAGE="<b>ZFS Event</b>: $ZEVENT_CLASS en pool $ZEVENT_POOL"
-
-        # Llamamos a tu comando de notificación
-        # (Usa la ruta absoluta a tu binario de notificación)
-        /run/current-system/sw/bin/notify \
-          -t "Alerta ZFS" \
-          -m "$ICON $MESSAGE"
-        ;;
-    esac
+      -t "ZFS $ZEVENT_SUBCLASS" \
+      -s "$severity" \
+      -m "Pool: $ZEVENT_POOL''${ZEVENT_VDEV_PATH:+
+Device: $ZEVENT_VDEV_PATH}"
   '';
 
   tankLock = "${pkgs.util-linux}/bin/flock --no-fork /run/lock/tank-maintenance.lock";
@@ -105,7 +73,6 @@ in
 {
   environment.systemPackages = with pkgs; [
     hdparm
-    notify-zfs
   ];
 
   # Cold storage mountpoint: keep the directory present, but do NOT auto-mount.
@@ -121,8 +88,8 @@ in
   services.locate.enable = lib.mkDefault false;
   services.fstrim.enable = lib.mkDefault false;
 
-  environment.etc."zfs/zed.d/notify-zfs-event.sh" = {
-    source = zed-notifier;
+  environment.etc."zfs/zed.d/all-telegram.sh" = {
+    source = zedNotifier;
     mode = "0755";
   };
 

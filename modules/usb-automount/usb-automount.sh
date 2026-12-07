@@ -38,7 +38,7 @@ get_mount_name() {
     if [[ -n "$label" ]]; then
         # Sanitize label: replace spaces and special chars with underscores
         # Use tr to replace any char not in the allowed set
-        echo "$label" | tr -c 'a-zA-Z0-9._-' '_' | tr -s '_'
+        printf '%s' "$label" | tr -c 'a-zA-Z0-9._-' '_' | tr -s '_'
         return
     fi
 
@@ -136,13 +136,13 @@ do_mount() {
             local uid gid
             uid=$(id -u "$MOUNT_USER" 2>/dev/null || echo "0")
             gid=$(getent group "$MOUNT_GROUP" 2>/dev/null | cut -d: -f3 || echo "0")
-            mount -t vfat -o "uid=$uid,gid=$gid,umask=002,iocharset=utf8" "$device" "$mount_point" || mount_result=$?
+            mount -t vfat -o "nosuid,nodev,uid=$uid,gid=$gid,umask=002,iocharset=utf8" "$device" "$mount_point" || mount_result=$?
             ;;
         exfat)
             local uid gid
             uid=$(id -u "$MOUNT_USER" 2>/dev/null || echo "0")
             gid=$(getent group "$MOUNT_GROUP" 2>/dev/null | cut -d: -f3 || echo "0")
-            mount -t exfat -o "uid=$uid,gid=$gid,umask=002" "$device" "$mount_point" || mount_result=$?
+            mount -t exfat -o "nosuid,nodev,uid=$uid,gid=$gid,umask=002" "$device" "$mount_point" || mount_result=$?
             ;;
         ntfs|ntfs-3g|ntfs3)
             local uid gid
@@ -150,16 +150,16 @@ do_mount() {
             gid=$(getent group "$MOUNT_GROUP" 2>/dev/null | cut -d: -f3 || echo "0")
 
             # Try kernel ntfs3 driver first (faster, better), fallback to ntfs-3g
-            if mount -t ntfs3 -o "uid=$uid,gid=$gid,umask=002" "$device" "$mount_point" 2>/dev/null; then
+            if mount -t ntfs3 -o "nosuid,nodev,uid=$uid,gid=$gid,umask=002" "$device" "$mount_point" 2>/dev/null; then
                 log "Mounted using kernel ntfs3 driver"
             else
                 log "Falling back to ntfs-3g (FUSE)"
                 # Use nofail and big_writes, run in foreground briefly then check
-                ntfs-3g "$device" "$mount_point" -o "uid=$uid,gid=$gid,umask=002,windows_names,big_writes" || mount_result=$?
+                ntfs-3g "$device" "$mount_point" -o "nosuid,nodev,uid=$uid,gid=$gid,umask=002,windows_names,big_writes" || mount_result=$?
             fi
             ;;
         ext2|ext3|ext4|xfs|btrfs)
-            mount -t "$fstype" "$device" "$mount_point" || mount_result=$?
+            mount -t "$fstype" -o nosuid,nodev "$device" "$mount_point" || mount_result=$?
             if [[ $mount_result -eq 0 ]]; then
                 # Set permissions for native Linux filesystems
                 chown "${MOUNT_USER}:${MOUNT_GROUP}" "$mount_point"
@@ -167,7 +167,7 @@ do_mount() {
             ;;
         *)
             # Try generic mount
-            mount "$device" "$mount_point" || mount_result=$?
+            mount -o nosuid,nodev "$device" "$mount_point" || mount_result=$?
             ;;
     esac
 

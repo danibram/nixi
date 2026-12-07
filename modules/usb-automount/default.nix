@@ -47,8 +47,8 @@ in {
     notifyCommand = mkOption {
       type = types.nullOr types.str;
       default = null;
-      example = "tg-send";
-      description = "Command to call for notifications (e.g., telegram-notify)";
+      example = "/run/current-system/sw/bin/notify";
+      description = "Absolute path of a notification command. The mount units do not have the system PATH.";
     };
   };
 
@@ -75,11 +75,11 @@ in {
     # udev rule to trigger automount on USB block device add/remove
     services.udev.extraRules = ''
       # USB Automount - trigger on block device add
-      ACTION=="add", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", ENV{DEVTYPE}=="partition", RUN+="${pkgs.systemd}/bin/systemctl start usb-automount@%k.service"
-      ACTION=="add", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", ENV{DEVTYPE}=="disk", KERNEL!="*[0-9]", RUN+="${pkgs.systemd}/bin/systemctl start usb-automount@%k.service"
+      ACTION=="add", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", ENV{DEVTYPE}=="partition", RUN+="${pkgs.systemd}/bin/systemctl --no-block start usb-automount@%k.service"
+      ACTION=="add", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", ENV{DEVTYPE}=="disk", KERNEL!="*[0-9]", RUN+="${pkgs.systemd}/bin/systemctl --no-block start usb-automount@%k.service"
 
       # USB Automount - trigger on block device remove
-      ACTION=="remove", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", RUN+="${pkgs.systemd}/bin/systemctl start usb-automount-cleanup@%k.service"
+      ACTION=="remove", SUBSYSTEM=="block", ENV{ID_USB_DRIVER}=="usb-storage", RUN+="${pkgs.systemd}/bin/systemctl --no-block start usb-automount-cleanup@%k.service"
     '';
 
     # Systemd service for mounting

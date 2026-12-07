@@ -31,6 +31,7 @@ let
   runtimeConfig = pkgs.writeText "openfan-control.json" (builtins.toJSON {
     inherit (cfg) apiUrl floorPwm cacheTtlSec hysteresisUp hysteresisDown
                   watchdogSec hdds fanGroups curves hwmonSources;
+    metrics = cfg.metrics.enable;
     textfileDir = cfg.metrics.textfileDir;
     stateDir = "/var/lib/openfan-control";
   });
@@ -48,13 +49,17 @@ let
     };
   };
 in {
+  # services.caddy-proxy is set below, so its options must exist.
+  imports = [ ../caddy.nix ];
+
   options.services.openfan = {
     enable = mkEnableOption "OpenFan controller container and thermal control loop";
 
     apiUrl   = mkOption { type = types.str;  default = "http://127.0.0.1:3001"; };
     hostPort = mkOption { type = types.port; default = 3001;
       description = "Host port the OpenFan container binds on 127.0.0.1 (avoid 3000 if Grafana is on the same host)."; };
-    image    = mkOption { type = types.str;  default = "ghcr.io/sasakaranovic/openfancontroller:release"; };
+    image    = mkOption { type = types.str;  default = "ghcr.io/sasakaranovic/openfancontroller@sha256:6ef9d203147a40a3b4a53a712a3245e32922534f3f09d9521da4c9f07a71e273";
+      description = "OpenFan web UI image, pinned by digest."; };
 
     usb = {
       idVendor  = mkOption { type = types.str; example = "1209";
@@ -177,12 +182,23 @@ in {
         Type = "oneshot";
         ExecStart = "${pythonEnv}/bin/python ${./control.py}";
         Environment = [ "OPENFAN_CONFIG=${runtimeConfig}" ];
-        # Root needed for smartctl/hdparm on raw block devices; no network
-        # egress beyond cfg.apiUrl on loopback.
+        # Root for smartctl and hdparm on raw block devices. The only network
+        # peer is the OpenFan container on loopback.
         User = "root";
         StateDirectory = "openfan-control";
         StateDirectoryMode = "0750";
         TimeoutStartSec = "60s";
+        CapabilityBoundingSet = [ "CAP_SYS_RAWIO" "CAP_SYS_ADMIN" "CAP_DAC_READ_SEARCH" ];
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ReadWritePaths = optional cfg.metrics.enable cfg.metrics.textfileDir;
+        ProtectHome = true;
+        PrivateTmp = true;
+        ProtectKernelModules = true;
+        ProtectControlGroups = true;
+        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
+        IPAddressDeny = "any";
+        IPAddressAllow = "localhost";
       };
     };
 

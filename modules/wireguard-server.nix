@@ -16,7 +16,7 @@ in {
     };
 
     privateKeyFile = mkOption {
-      type = types.path;
+      type = types.externalPath;
       description = "Path to WireGuard server private key file";
     };
 

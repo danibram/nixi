@@ -110,9 +110,8 @@
     };
     cloudflareApiTokenFile = config.age.secrets.cloudflare_api_token.path;
 
-    # Real client IP from CF-Connecting-IP (required for fail2ban to ban
-    # the actual offender, not Cloudflare). Update from
-    # https://www.cloudflare.com/ips/ when CF changes ranges (rare).
+    # Log the visitor's address from CF-Connecting-IP instead of Cloudflare's.
+    # Update from https://www.cloudflare.com/ips/ when Cloudflare changes ranges.
     trustedProxies = [
       "173.245.48.0/20" "103.21.244.0/22" "103.22.200.0/22" "103.31.4.0/22"
       "141.101.64.0/18" "108.162.192.0/18" "190.93.240.0/20" "188.114.96.0/20"
@@ -122,7 +121,7 @@
       "2405:8100::/32" "2a06:98c0::/29" "2c0f:f248::/32"
     ];
 
-    # JSON access logs per vhost (consumed by fail2ban below).
+    # JSON access logs per vhost.
     logAccess = true;
 
     # Per-host traffic metrics, read by Prometheus on scarif over WireGuard.
@@ -364,34 +363,6 @@
   age.secrets.wireguard_server_private_key = {
     file = "${inputs.secrets}/wireguard_server_private_key.age";
     mode = "0400";
-  };
-
-  # ─── fail2ban filters + jails for Caddy-fronted services ─────────────
-  # These read Caddy's JSON access logs (services.caddy-proxy.logAccess = true).
-  # client_ip in the JSON is the real visitor (thanks to trustedProxies above).
-
-  environment.etc."fail2ban/filter.d/caddy-scan.conf".text = ''
-    [Definition]
-    # Obvious vulnerability scanners hitting paths that should never be probed
-    # on a NixOS host. One hit = ban (bantime escalates on repeat offenders).
-    failregex = "client_ip":"<HOST>"[^}]*"uri":"[^"]*\.env[^"]*"
-                "client_ip":"<HOST>"[^}]*"uri":"[^"]*(wp-admin|wp-login|xmlrpc\.php|phpmyadmin|adminer)[^"]*"
-                "client_ip":"<HOST>"[^}]*"uri":"[^"]*\.git/[^"]*"
-                "client_ip":"<HOST>"[^}]*"uri":"[^"]*/\.aws/[^"]*"
-                "client_ip":"<HOST>"[^}]*"uri":"[^"]*\.\.(%%2f|/)[^"]*"
-    ignoreregex =
-  '';
-
-  services.fail2ban.jails = {
-    caddy-scan.settings = {
-      enabled = true;
-      filter = "caddy-scan";
-      backend = "auto";
-      logpath = "/var/log/caddy/*.log";
-      maxretry = 1;       # one obvious scan attempt = ban
-      findtime = "5m";
-      bantime = "24h";
-    };
   };
 
   system.stateVersion = "25.11";

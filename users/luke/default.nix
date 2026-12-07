@@ -22,7 +22,7 @@
     enable = true;
     settings = {
       user.name = "Daniel Biedma";
-      user.email = "danielbiedma@seedtag.com";
+      user.email = "3658914+danibram@users.noreply.github.com";
       init.defaultBranch = "main";
       core.editor = "vim";
       color.ui = true;

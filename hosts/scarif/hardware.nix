@@ -42,6 +42,8 @@
   '';
 
   boot.supportedFilesystems = [ "zfs" ];
+  # No root pool here; tank is imported by hand or by its backup unit.
+  boot.zfs.forceImportRoot = false;
 
   fileSystems."/" =
     { device = "/dev/disk/by-uuid/4e7878d6-fbe0-41a5-8b8a-a1f88ade3510";

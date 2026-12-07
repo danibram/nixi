@@ -25,8 +25,8 @@ in {
     };
 
     passwordFilePath = mkOption {
-      type = types.path;
-      description = "Path to age decrypted password file";
+      type = types.externalPath;
+      description = "Runtime path of an environment file that contains `TASMOTA_PASS=<password>`.";
     };
 
     port = mkOption {
@@ -73,6 +73,13 @@ in {
         ];
 
         EnvironmentFile = cfg.passwordFilePath;
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        CapabilityBoundingSet = "";
+        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
       };
     };
 

@@ -59,11 +59,11 @@
   # Secrets for Podman services
   age.secrets.immich_db_password = {
     file = "${inputs.secrets}/immich_db_password.age";
-    mode = "0444";
+    mode = "0400";
   };
 
   age.secrets.transmission_rpc_password = {
     file = "${inputs.secrets}/transmission_rpc_password.age";
-    mode = "0444";
+    mode = "0400";
   };
 }

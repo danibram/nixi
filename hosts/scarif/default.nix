@@ -106,6 +106,8 @@
     caddy.virtualHost = "fans.local.dbr.io";
   };
 
+  programs.check-disks.enable = true;
+
   services.tasmota-exporter = {
     enable = true;
     tasmotaIp = "10.0.0.10";

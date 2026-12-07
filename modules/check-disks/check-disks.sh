@@ -16,7 +16,7 @@ for dev in $(sudo smartctl --scan | awk '{print $1}'); do
     PCOLOR="\e[32m"
   else
     # Detectar si es SSD (rotational=0) o HDD (rotational=1)
-    ROTATIONAL=$(cat /sys/block/"$DEV_NAME"/queue/rotational 2>/dev/null)
+    ROTATIONAL=$(cat /sys/block/"$DEV_NAME"/queue/rotational 2>/dev/null || true)
 
     if [[ "$ROTATIONAL" == "0" ]]; then
       # SSD: no tiene standby tradicional, siempre activo
@@ -24,7 +24,7 @@ for dev in $(sudo smartctl --scan | awk '{print $1}'); do
       PCOLOR="\e[32m"
     else
       # HDD: usar hdparm para ver si está durmiendo
-      POWER_RAW=$(sudo hdparm -C "$dev" 2>/dev/null | grep "drive state" | awk '{print $NF}')
+      POWER_RAW=$(sudo hdparm -C "$dev" 2>/dev/null | grep "drive state" | awk '{print $NF}' || true)
       case "$POWER_RAW" in
         standby)
           POWER_STATE="💤 standby"
@@ -55,8 +55,9 @@ for dev in $(sudo smartctl --scan | awk '{print $1}'); do
     HEALTH="-"
     HCOLOR="\e[90m"
   else
-    INFO=$(sudo smartctl -i "$dev")
-    ATTRS=$(sudo smartctl -A "$dev")
+    INFO=$(sudo smartctl -i "$dev" || true)
+    # smartctl exits non-zero when an attribute fails, which is when this matters.
+    ATTRS=$(sudo smartctl -A "$dev" || true)
 
     # Modelo: NVMe usa "Model Number", SATA usa "Device Model"
     MODEL=$(echo "$INFO" | grep -E "Device Model|Model Number" | head -1 | sed 's/.*: *//' || true)
@@ -75,7 +76,7 @@ for dev in $(sudo smartctl --scan | awk '{print $1}'); do
     [ -z "$TEMP" ] && TEMP="N/A"
 
     # Salud
-    HEALTH=$(sudo smartctl -H "$dev" | grep -E "test result|SMART Health Status" | awk '{print $NF}' || true)
+    HEALTH=$( { sudo smartctl -H "$dev" || true; } | grep -E "test result|SMART Health Status" | awk '{print $NF}' || true)
 
     # Color según temperatura
     if [ "$TEMP" != "N/A" ]; then
@@ -106,7 +107,7 @@ for dev in $(sudo smartctl --scan | awk '{print $1}'); do
 
   # Obtener particiones, UUIDs y puntos de montaje
   if [ -b "/dev/$BLOCK_DEV" ]; then
-    PARTS=$(lsblk -ln -o NAME,SIZE,UUID,MOUNTPOINT "/dev/$BLOCK_DEV" 2>/dev/null | tail -n +2)
+    PARTS=$(lsblk -ln -o NAME,SIZE,UUID,MOUNTPOINT "/dev/$BLOCK_DEV" 2>/dev/null | tail -n +2 || true)
     if [ -n "$PARTS" ]; then
       echo -e "  \e[90m┌─────────────┬──────────────────────────────────────┬─────────────────────┐\e[0m"
       echo -e "  \e[90m│\e[0m \e[1mPARTICIÓN\e[0m   \e[90m│\e[0m \e[1mUUID\e[0m                                   \e[90m│\e[0m \e[1mMONTAJE\e[0m             \e[90m│\e[0m"
@@ -134,7 +135,7 @@ done
 
 # Mostrar también pools ZFS si existen
 if command -v zpool &> /dev/null; then
-  POOLS=$(zpool list -H -o name 2>/dev/null)
+  POOLS=$(zpool list -H -o name 2>/dev/null || true)
   if [ -n "$POOLS" ]; then
     echo -e "\e[1;34m━━━ POOLS ZFS ━━━\e[0m"
     echo ""

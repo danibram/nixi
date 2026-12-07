@@ -9,11 +9,11 @@ PASS = os.environ["TASMOTA_PASS"]
 PORT = int(os.environ.get("EXPORTER_PORT", "8000"))
 DEVICE_NAME = os.environ.get("DEVICE_NAME", "tasmota")
 
-power_gauge = Gauge('tasmota_power_watts', 'Consumo actual en Watts', ['device'])
-voltage_gauge = Gauge('tasmota_voltage_volts', 'Voltaje actual', ['device'])
-current_gauge = Gauge('tasmota_current_amps', 'Corriente actual', ['device'])
-total_energy_gauge = Gauge('tasmota_energy_total_kwh', 'Energía total acumulada', ['device'])
-temperature_gauge = Gauge('tasmota_temperature_celsius','Temperatura del dispositivo',['device'])
+power_gauge = Gauge('tasmota_power_watts', 'Active power', ['device'])
+voltage_gauge = Gauge('tasmota_voltage_volts', 'Voltage', ['device'])
+current_gauge = Gauge('tasmota_current_amps', 'Current', ['device'])
+total_energy_gauge = Gauge('tasmota_energy_total_kwh', 'Total energy', ['device'])
+temperature_gauge = Gauge('tasmota_temperature_celsius','Device temperature',['device'])
 
 def fetch_tasmota_data():
     url = f"http://{TASMOTA_IP}/cm"
@@ -38,7 +38,8 @@ def fetch_tasmota_data():
         total_energy_gauge.labels(device=DEVICE_NAME).set(energy['Total'])
 
     except Exception as e:
-        print(f"Error obteniendo datos: {e}")
+        # The exception text contains the request URL with the password.
+        print(f"Could not read {TASMOTA_IP}: {type(e).__name__}", flush=True)
 
 if __name__ == "__main__":
     start_http_server(PORT)

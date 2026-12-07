@@ -1,16 +1,13 @@
 #!/bin/bash
 
-# Estas variables serán inyectadas por el wrapper de Nix
-# TG_API_KEY_FILE (ruta al secreto de agenix)
-# TG_CHAT_ID_FILE
-# HOST_NAME
-# CURL (ruta al binario de curl)
+# The Nix wrapper sets TG_API_KEY_FILE and TG_CHAT_ID_FILE (agenix secret
+# paths), HOST_NAME and CURL.
 
 show_help_info() {
   echo "Usage: $0 [options] [--] [message]"
   echo "Options:
   -t, --title     Set the title
-  -s, --severity  Set severity (success, info, warn, error)"
+  -s, --severity  Set severity (success, info, warning, error)"
 }
 
 fail() {
@@ -50,7 +47,7 @@ main() {
   case "$severity" in
     success) emoji="✅" ;;
     info)    emoji="ℹ️" ;;
-    warn)    emoji="⚠️" ;;
+    warn|warning) emoji="⚠️" ;;
     *)       emoji="❌" ;;
   esac
 

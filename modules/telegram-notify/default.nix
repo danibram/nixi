@@ -7,8 +7,8 @@ let
 in {
   options.services.telegram-notify = {
     enable = mkEnableOption "Telegram Notification Service";
-    apiKeyFile = mkOption { type = types.path; };
-    chatIdFile = mkOption { type = types.path; };
+    apiKeyFile = mkOption { type = types.externalPath; };
+    chatIdFile = mkOption { type = types.externalPath; };
     commandName = mkOption { type = types.str; default = "tg-send"; };
     hostName = mkOption { type = types.str; default = "NO_HOST_NAME"; };
   };
@@ -21,7 +21,6 @@ in {
         runtimeInputs = [ pkgs.curl pkgs.coreutils ];
 
         text = ''
-          # Inyectamos las variables que el script espera
           export TG_API_KEY_FILE="${cfg.apiKeyFile}"
           export TG_CHAT_ID_FILE="${cfg.chatIdFile}"
           export CURL="${pkgs.curl}/bin/curl"

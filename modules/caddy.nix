@@ -24,7 +24,7 @@ in
       type = lib.types.attrsOf (lib.types.submodule {
         options = {
           cloudflareApiTokenFile = lib.mkOption {
-            type = lib.types.nullOr lib.types.path;
+            type = lib.types.nullOr lib.types.externalPath;
             default = null;
             description = ''
               Env file with CF_DNS_API_TOKEN for this zone. Null reuses
@@ -50,7 +50,7 @@ in
     };
 
     cloudflareApiTokenFile = lib.mkOption {
-      type = lib.types.path;
+      type = lib.types.externalPath;
       description = "Path to file containing Cloudflare API token (with CF_DNS_API_TOKEN=...)";
     };
 
@@ -216,6 +216,7 @@ in
           '';
         };
       } // lib.mapAttrs (name: hostCfg: {
+        inherit (hostCfg) serverAliases;
         useACMEHost = if hostCfg.useACMEHost != null then hostCfg.useACMEHost else cfg.baseDomain;
         logFormat = lib.mkIf cfg.logAccess ''
           output file ${config.services.caddy.logDir}/${name}.log {
@@ -227,7 +228,7 @@ in
         '';
         extraConfig = ''
           ${lib.optionalString (hostCfg.basicAuth != null) ''
-          basicauth {
+          basic_auth {
             ${lib.concatStringsSep "\n    " (lib.mapAttrsToList (user: hash: "${user} ${hash}") hostCfg.basicAuth)}
           }
           ''}

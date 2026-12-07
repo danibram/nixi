@@ -1,33 +1,18 @@
 { config, pkgs, ... }:
 
 let
-  # Script que envía la alerta a Telegram usando tu comando 'notify'
+  # smartd runs this with SMARTD_* variables describing the problem.
   notify-smart = pkgs.writeShellScriptBin "notify-smart" ''
-    # Variables exportadas por smartd
-    DEV="''${SMARTD_DEVICE:-"Desconocido"}"
-    SUBJECT="''${SMARTD_SUBJECT:-"Aviso SMART"}"
-    MSG="''${SMARTD_MESSAGE:-"Sin detalles"}"
-    FAILTYPE="''${SMARTD_FAILTYPE:-"Unknown"}"
-
-    # Mapeo de iconos y severidad según el fallo
-    case "$FAILTYPE" in
-      "Health")      ICON="💀"; SEV="error" ;;   # Fallo inminente
-      "Usage")       ICON="🌡️"; SEV="warning" ;; # Temperatura o desgaste
-      "SelfTest")    ICON="🔍"; SEV="error" ;;   # Fallo en test interno
-      "ErrorCount")  ICON="⚠️"; SEV="warning" ;; # Sectores reasignados
-      "EmailTest")   ICON="✅"; SEV="success" ;; # Test de notificación
-      *)             ICON="🔔"; SEV="warning" ;;
+    case "''${SMARTD_FAILTYPE:-}" in
+      Health|SelfTest) severity=error ;;
+      EmailTest) severity=success ;;
+      *) severity=warning ;;
     esac
-
-    # Construcción del mensaje con formato para Telegram
-    MESSAGE=$(printf "%s <b>SMART • %s</b>\n<b>Disco:</b> %s\n<b>Evento:</b> %s\n\n<pre>%s</pre>" \
-              "$ICON" "${config.networking.hostName}" "$DEV" "$SUBJECT" "$MSG")
-
-    # Envío a través de tu módulo de notificaciones
     /run/current-system/sw/bin/notify \
-      -t "Alerta de Almacenamiento" \
-      -s "$SEV" \
-      -m "$MESSAGE"
+      -t "SMART ''${SMARTD_FAILTYPE:-warning} on ''${SMARTD_DEVICE:-unknown disk}" \
+      -s "$severity" \
+      -m "''${SMARTD_SUBJECT:-}
+''${SMARTD_MESSAGE:-No details}"
   '';
 in
 {

@@ -32,6 +32,7 @@ trap 'rm -rf "$stage"' EXIT
 
 IFS= read -r -d '' remote <<'REMOTE' || true
 set -euo pipefail
+export LC_ALL=C
 host=$1 action=$2
 work=$(mktemp -d /tmp/nixi-deploy.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
@@ -58,6 +59,9 @@ activate() {
 case "$action" in
   diff)
     nix store diff-closures /run/current-system "$system"
+    echo "Changed files under /etc:"
+    diff -rq /run/current-system/etc "$system/etc" 2>/dev/null |
+      sed -E "s#^Files /run/current-system/etc/([^ ]+) and .*#  \1#; s#^Only in /run/current-system/etc/?([^:]*): (.*)#  removed \1/\2#; s#^Only in $system/etc/?([^:]*): (.*)#  added \1/\2#" || true
     ;;
   switch|confirm)
     if [[ "$action" == confirm ]]; then

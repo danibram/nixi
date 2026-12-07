@@ -41,6 +41,7 @@ in {
     systemd.services.podman-transmission = mkMerge [
       (mkIf (cfg.passwordFile != null) {
         preStart = ''
+          umask 077
           cat > /tmp/transmission.env <<EOF
 PASS=$(cat ${cfg.passwordFile})
 EOF

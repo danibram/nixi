@@ -1,15 +1,15 @@
-# Locale and timezone configuration
+# Telegram bot credentials for the `notify` command. Only root callers use it.
 { config, inputs, ... }:
 
 {
   age.secrets.telegram_api_key = {
     file = "${inputs.secrets}/telegram_api_key.age";
-    mode = "0444";
+    mode = "0400";
   };
 
   age.secrets.telegram_channel_id = {
     file = "${inputs.secrets}/telegram_channel_id.age";
-    mode = "0444";
+    mode = "0400";
   };
 
   services.telegram-notify = {
