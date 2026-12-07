@@ -16,3 +16,4 @@
 *.auto.tfvars
 .terraform/
 secrets/
+/secrets/

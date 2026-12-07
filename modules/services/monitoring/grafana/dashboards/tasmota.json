@@ -1,0 +1,246 @@
+{
+    "uid": "tasmota-exporter",
+    "title": "Tasmota Exporter",
+    "tags": [
+        "tasmota",
+        "power",
+        "prometheus"
+    ],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "5s",
+    "templating": {
+        "list": [
+            {
+                "name": "device",
+                "type": "query",
+                "datasource": "Prometheus",
+                "query": "label_values(tasmota_power_watts, device)",
+                "refresh": 1,
+                "includeAll": false,
+                "multi": false
+            }
+        ]
+    },
+    "panels": [
+        {
+            "type": "stat",
+            "title": "Consumo (W)",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_power_watts{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "watt",
+                    "decimals": 1
+                }
+            },
+            "gridPos": {
+                "x": 0,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Voltaje (V)",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_voltage_volts{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "volt",
+                    "decimals": 1
+                }
+            },
+            "gridPos": {
+                "x": 4,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Corriente (A)",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_current_amps{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "amp",
+                    "decimals": 3
+                }
+            },
+            "gridPos": {
+                "x": 8,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Temperatura (°C)",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_temperature_celsius{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "decimals": 1
+                }
+            },
+            "gridPos": {
+                "x": 12,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Energía total (kWh)",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_energy_total_kwh{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "kwatth",
+                    "decimals": 3
+                }
+            },
+            "gridPos": {
+                "x": 16,
+                "y": 0,
+                "w": 4,
+                "h": 4
+            }
+        },
+        {
+            "type": "timeseries",
+            "title": "Consumo en el tiempo",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_power_watts{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "watt"
+                }
+            },
+            "gridPos": {
+                "x": 0,
+                "y": 4,
+                "w": 24,
+                "h": 6
+            }
+        },
+        {
+            "type": "timeseries",
+            "title": "Temperatura en el tiempo",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "tasmota_temperature_celsius{device=\"$device\"}"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius"
+                }
+            },
+            "gridPos": {
+                "x": 0,
+                "y": 4,
+                "w": 24,
+                "h": 6
+            }
+        },
+        {
+            "type": "timeseries",
+            "title": "RAM del exporter",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "process_resident_memory_bytes / 1024 / 1024"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "MB",
+                    "decimals": 1
+                }
+            },
+            "gridPos": {
+                "x": 0,
+                "y": 10,
+                "w": 8,
+                "h": 4
+            }
+        },
+        {
+            "type": "timeseries",
+            "title": "CPU del exporter",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "rate(process_cpu_seconds_total[1m])"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "cores",
+                    "decimals": 3
+                }
+            },
+            "gridPos": {
+                "x": 8,
+                "y": 10,
+                "w": 8,
+                "h": 4
+            }
+        },
+        {
+            "type": "stat",
+            "title": "Uptime exporter",
+            "datasource": "Prometheus",
+            "targets": [
+                {
+                    "expr": "time() - process_start_time_seconds"
+                }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "decimals": 0
+                }
+            },
+            "gridPos": {
+                "x": 16,
+                "y": 10,
+                "w": 8,
+                "h": 4
+            }
+        }
+    ]
+}

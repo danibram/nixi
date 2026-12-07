@@ -1,0 +1,273 @@
+{
+    "uid": "openfan",
+    "title": "OpenFan — Thermal & Fans",
+    "tags": ["openfan", "thermal", "fans", "scarif"],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "version": 1,
+    "refresh": "30s",
+    "time": { "from": "now-1h", "to": "now" },
+    "panels": [
+        {
+            "type": "stat",
+            "title": "CPU",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "openfan_input_temp_celsius{source=\"cpu\"}" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "decimals": 1,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "yellow", "value": 70 },
+                            { "color": "red", "value": 85 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "background", "graphMode": "area" },
+            "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 }
+        },
+        {
+            "type": "stat",
+            "title": "Motherboard",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "openfan_input_temp_celsius{source=\"mb\"}" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "decimals": 1,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "yellow", "value": 55 },
+                            { "color": "red", "value": 70 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "background", "graphMode": "area" },
+            "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 }
+        },
+        {
+            "type": "stat",
+            "title": "NVMe",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "openfan_input_temp_celsius{source=\"nvme\"}" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "decimals": 1,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "yellow", "value": 60 },
+                            { "color": "red", "value": 75 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "background", "graphMode": "area" },
+            "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 }
+        },
+        {
+            "type": "stat",
+            "title": "HDD (hottest active)",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "max(openfan_hdd_temp_celsius{source=\"live\"})" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "decimals": 1,
+                    "noValue": "asleep",
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "yellow", "value": 45 },
+                            { "color": "red", "value": 50 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "background", "graphMode": "area" },
+            "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 }
+        },
+        {
+            "type": "gauge",
+            "title": "PWM target — disks group",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "openfan_group_pwm_target{group=\"disks\"}" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "blue", "value": null },
+                            { "color": "green", "value": 30 },
+                            { "color": "yellow", "value": 70 },
+                            { "color": "red", "value": 90 }
+                        ]
+                    }
+                }
+            },
+            "gridPos": { "x": 0, "y": 4, "w": 6, "h": 6 }
+        },
+        {
+            "type": "gauge",
+            "title": "PWM target — case group",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "openfan_group_pwm_target{group=\"case\"}" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "blue", "value": null },
+                            { "color": "green", "value": 30 },
+                            { "color": "yellow", "value": 70 },
+                            { "color": "red", "value": 90 }
+                        ]
+                    }
+                }
+            },
+            "gridPos": { "x": 6, "y": 4, "w": 6, "h": 6 }
+        },
+        {
+            "type": "stat",
+            "title": "Discos durmiendo",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "sum(openfan_hdd_sleeping)" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 0,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "red", "value": null },
+                            { "color": "yellow", "value": 1 },
+                            { "color": "green", "value": 3 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "value" },
+            "gridPos": { "x": 12, "y": 4, "w": 6, "h": 3 }
+        },
+        {
+            "type": "stat",
+            "title": "RPM total (todos los canales)",
+            "datasource": "Prometheus",
+            "targets": [{ "expr": "sum(openfan_fan_rpm > 0)" }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "rotrpm",
+                    "decimals": 0
+                }
+            },
+            "options": { "colorMode": "value", "graphMode": "area" },
+            "gridPos": { "x": 18, "y": 4, "w": 6, "h": 3 }
+        },
+        {
+            "type": "stat",
+            "title": "Última ejecución del lazo",
+            "datasource": "Prometheus",
+            "targets": [{
+                "expr": "time() - max(node_textfile_mtime_seconds{file=\"openfan.prom\"})"
+            }],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "s",
+                    "decimals": 0,
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            { "color": "green", "value": null },
+                            { "color": "yellow", "value": 60 },
+                            { "color": "red", "value": 180 }
+                        ]
+                    }
+                }
+            },
+            "options": { "colorMode": "background" },
+            "gridPos": { "x": 12, "y": 7, "w": 12, "h": 3 }
+        },
+        {
+            "type": "timeseries",
+            "title": "Temperaturas en el tiempo",
+            "datasource": "Prometheus",
+            "targets": [
+                { "expr": "openfan_input_temp_celsius", "legendFormat": "{{source}}" },
+                { "expr": "openfan_hdd_temp_celsius{source=\"live\"}", "legendFormat": "hdd · {{device}}" }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "celsius",
+                    "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 5 }
+                }
+            },
+            "options": { "legend": { "displayMode": "table", "placement": "bottom" } },
+            "gridPos": { "x": 0, "y": 10, "w": 24, "h": 8 }
+        },
+        {
+            "type": "timeseries",
+            "title": "PWM objetivo por grupo",
+            "datasource": "Prometheus",
+            "targets": [
+                { "expr": "openfan_group_pwm_target", "legendFormat": "{{group}}" }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "custom": { "drawStyle": "line", "lineInterpolation": "stepAfter", "lineWidth": 2, "fillOpacity": 15 }
+                }
+            },
+            "gridPos": { "x": 0, "y": 18, "w": 12, "h": 8 }
+        },
+        {
+            "type": "timeseries",
+            "title": "RPM por canal",
+            "datasource": "Prometheus",
+            "targets": [
+                { "expr": "openfan_fan_rpm", "legendFormat": "ch {{channel}}" }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "rotrpm",
+                    "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 5 }
+                }
+            },
+            "gridPos": { "x": 12, "y": 18, "w": 12, "h": 8 }
+        },
+        {
+            "type": "state-timeline",
+            "title": "Estado de sueño de los HDDs",
+            "datasource": "Prometheus",
+            "targets": [
+                { "expr": "openfan_hdd_sleeping", "legendFormat": "{{device}}" }
+            ],
+            "fieldConfig": {
+                "defaults": {
+                    "mappings": [
+                        { "type": "value", "options": { "0": { "text": "activo", "color": "orange" }, "1": { "text": "durmiendo", "color": "blue" } } }
+                    ]
+                }
+            },
+            "options": { "showValue": "auto", "rowHeight": 0.9 },
+            "gridPos": { "x": 0, "y": 26, "w": 24, "h": 6 }
+        }
+    ]
+}

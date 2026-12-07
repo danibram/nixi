@@ -1,0 +1,12 @@
+hcloud_token = "YOUR_HCLOUD_TOKEN"
+
+# Server
+server_name     = "hoth"
+server_type     = "cx23"
+server_image    = "ubuntu-22.04"
+server_location = "nbg1"
+
+# Optional: additional SSH public keys
+extra_ssh_public_keys = [
+  # "ssh-ed25519 AAAA... you@laptop",
+]
