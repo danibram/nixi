@@ -157,7 +157,8 @@ in
           extraDomainNames = [ "*.${domain}" ];
           dnsProvider = "cloudflare";
           dnsResolver = "1.1.1.1:53";
-          dnsPropagationCheck = true;
+          dnsAuthoritativePropagationCheck = true;
+          dnsRecursivePropagationCheck = true;
           group = config.services.caddy.group;
           environmentFile =
             if domain == cfg.baseDomain then cfg.cloudflareApiTokenFile
