@@ -32,7 +32,7 @@ args=""
 for arg in "$@"; do args+=" $(printf '%q' "$arg")"; done
 
 tar -C "$stage" -cf - nixi.tar secrets.bundle |
-  bash "$root/scripts/nixos-ssh.sh" scarif2 ssh "bash -c $(printf '%q' "$remote") lock$args" > "$stage/flake.lock"
+  bash "$root/scripts/nixos-ssh.sh" scarif2 "bash -c $(printf '%q' "$remote") lock$args" > "$stage/flake.lock"
 
 jq --arg url "$remote_url" '
   .nodes.secrets.locked.url = $url

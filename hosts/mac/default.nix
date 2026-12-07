@@ -7,8 +7,8 @@
     home = "/Users/${username}";
   };
 
-  # Requerido por nix-darwin moderno cuando se usan opciones que afectan
-  # a un user concreto (homebrew, defaults, etc.).
+  # Current nix-darwin requires this for options that apply to one user
+  # (homebrew, defaults, etc.).
   system.primaryUser = username;
 
   # ─── Nix ─────────────────────────────────────────────────────────────────
@@ -20,25 +20,25 @@
   nixpkgs.config.allowUnfree = true;
   nixpkgs.hostPlatform = "aarch64-darwin";
 
-  # `false` evita conflictos con /etc/nix/nix.conf del instalador clásico
-  # en el primer switch. Cuando todo funcione puedes ponerlo en `true`
-  # (mueve /etc/nix/nix.conf antes).
+  # `false` avoids a clash with the /etc/nix/nix.conf written by the classic
+  # installer on the first switch. Once everything works you can set it to
+  # `true` (move /etc/nix/nix.conf away first).
   nix.enable = false;
   security.pam.services.sudo_local.enable = false;
 
-  # ─── System packages (mínimo; lo grueso va en home-manager) ─────────────
+  # ─── System packages (minimal; most of them live in home-manager) ───────
   environment.systemPackages = with pkgs; [
     git
     vim
   ];
 
-  # ─── Homebrew (declarado, no instalado — brew ya está en /opt/homebrew) ─
+  # ─── Homebrew (declared, not installed; brew is already in /opt/homebrew)
   homebrew = {
     enable = true;
     onActivation = {
       autoUpdate = false;
       upgrade = false;
-      cleanup = "none";  # cámbialo a "zap" cuando confíes en la lista declarada
+      cleanup = "none";  # change to "zap" once you trust the declared list
     };
 
     taps = [
@@ -98,7 +98,7 @@
     ];
   };
 
-  # ─── macOS defaults (ejemplos — descomenta lo que te interese) ──────────
+  # ─── macOS defaults (examples; uncomment what you want) ────────────────
   system.defaults = {
     NSGlobalDomain = {
       # AppleInterfaceStyle = "Dark";
@@ -121,6 +121,6 @@
   # ─── Shell ──────────────────────────────────────────────────────────────
   programs.zsh.enable = true;
 
-  # ─── State version (no tocar tras el primer switch) ─────────────────────
+  # ─── State version (do not change after the first switch) ───────────────
   system.stateVersion = 5;
 }

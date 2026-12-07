@@ -1,19 +1,19 @@
-# WireGuard entre hoth y scarif
+# WireGuard between hoth and scarif
 
-El túnel `wg0` conecta hoth (`10.200.200.1`, UDP `51820`) con scarif
-(`10.200.200.2`). El proxy de Immich usa ese enlace para acceder al puerto
-`2283` de scarif.
+The `wg0` tunnel connects hoth (`10.200.200.1`, UDP `51820`) with scarif
+(`10.200.200.2`). The Immich proxy uses that link to reach port `2283` on
+scarif.
 
-Las direcciones del enlace y el puerto de la pasarela de Copyparty viven en
-`hosts/network.nix`. Terraform escribe la IPv4 pública de Hoth en
-`terraform/hoth-network.json` durante el apply. Incluye ese archivo en Git
-cuando cambie la dirección y vuelve a evaluar Scarif antes de activarlo.
+The link addresses and the Copyparty gateway port live in
+`hosts/network.nix`. Terraform writes Hoth's public IPv4 to
+`terraform/hoth-network.json` during the apply. Commit that file when the
+address changes and evaluate Scarif again before activating it.
 
-## Rotar los dos pares
+## Rotate both key pairs
 
-Desde la raíz del repo, genera cada privada y pásala por stdin a `age`. El
-archivo de destinatarios sale de `secrets/secrets.nix`, que también usa agenix
-para recifrar los secretos.
+From the repo root, generate each private key and pipe it to `age`. The
+recipients come from `secrets/secrets.nix` in the nixi-private clone, which
+agenix also uses to re-encrypt the secrets.
 
 ```bash
 set -euo pipefail
@@ -33,116 +33,169 @@ cp "$work/"*.age secrets/
 cat "$work/"*.pub
 ```
 
-Pon la pública de scarif en `services.wireguard-server.peers` de
-`hosts/hoth/default.nix` y la de hoth en
-`services.wireguard-client.peerPublicKey` de `hosts/scarif/default.nix`.
+Commit and push the new files in `secrets/`, then run `just lock` so
+`flake.lock` points at that commit.
 
-Compila las dos configuraciones antes de activar ninguna. Comprueba el acceso
-SSH a ambos hosts fuera del túnel y conserva las generaciones anteriores para
-poder volver a ellas. Coordina la activación para que las dos puntas cambien en
-la misma ventana. Si una punta conserva la clave anterior en memoria tras
-activar agenix, recarga la privada de `wg0` desde el archivo de agenix
-correspondiente.
+Put scarif's public key in `services.wireguard-server.peers` in
+`hosts/hoth/vpn.nix` and hoth's in `services.wireguard-client.peerPublicKey`
+in `hosts/scarif/default.nix`.
 
-En ambos hosts, `sudo wg show wg0` debe mostrar las públicas nuevas y un
-handshake reciente. Desde hoth, comprueba el paso a Immich con
+Build both configurations (`just diff hoth`, `just diff scarif`) before
+activating either. Check SSH access to both hosts outside the tunnel and keep
+the previous generations so you can go back to them. Activate both ends in the
+same window. If one end keeps the old key in memory after agenix runs, reload
+the `wg0` private key from the matching agenix file.
+
+On both hosts, `sudo wg show wg0` must show the new public keys and a recent
+handshake. From hoth, check the path to Immich with
 `curl -fsS http://10.200.200.2:2283/api/server/ping`.
 
-## Peer de Transmission
+## Transmission peer
 
-Transmission y su namespace están desactivados. Para reactivarlos, genera un
-par propio para el namespace y declara un secreto agenix para su configuración.
-Usa la pública vigente de hoth y asigna `10.200.200.3/32` al nuevo peer en
-`hosts/hoth/default.nix`. En scarif, configura `services.wireguard-netns` con
-`privateIP = "10.200.200.3/24"` y `configFile` apuntando al secreto de agenix.
-Activa el namespace `wg_client` y Transmission en `hosts/scarif/podman.nix`.
+Transmission and its namespace are off. To turn them back on, generate a
+separate key pair for the namespace and declare an agenix secret for its
+configuration. Use hoth's current public key and assign `10.200.200.3/32` to
+the new peer in `hosts/hoth/vpn.nix`. On scarif, configure
+`services.wireguard-netns` with `privateIP = "10.200.200.3/24"` and
+`configFile` pointing at the agenix secret. Turn on the `wg_client` namespace
+and Transmission in `hosts/scarif/podman.nix`.
 
 ## Troubleshooting
 
-### El túnel no se conecta
+### The tunnel does not connect
 
-1. Verifica que el puerto UDP 51820 esté abierto en el firewall de hoth
-2. Verifica que la IP pública de hoth sea correcta en el config del cliente
-3. Verifica las claves públicas/privadas
+1. Check that UDP port 51820 is open in hoth's firewall
+2. Check that hoth's public IP is right in the client config
+3. Check the public and private keys
 
-### Transmission no puede conectarse a internet
+### Transmission cannot reach the internet
 
-1. Verifica que el namespace esté activo: `sudo systemctl status wg_client`
-2. Verifica conectividad desde el namespace: `sudo ip netns exec wg_client ping 1.1.1.1`
-3. Verifica NAT en hoth: `sudo iptables -t nat -L -n -v`
+1. Check that the namespace is up: `sudo systemctl status wg_client`
+2. Check connectivity from the namespace: `sudo ip netns exec wg_client ping 1.1.1.1`
+3. Check NAT on hoth: `sudo iptables -t nat -L -n -v`
 
-### El WebUI de Transmission no es accesible
+### The Transmission web UI is not reachable
 
-El proxy socket debería estar corriendo. Verifica:
+The socket proxy should be running. Check:
 
 ```bash
 sudo systemctl status transmission-proxy
 sudo systemctl status transmission-proxy.socket
 ```
 
-## Troubleshoot
-Plan de verificación capa a capa — cuando algo falle, recorres de abajo a arriba hasta encontrar dónde se rompe:
+## Layer by layer
 
-  1. Túnel WG levantado
-  # en hoth
-  sudo wg show          # handshake reciente con scarif
-  ping -c2 10.200.200.2 # mgmt peer
-  ping -c2 10.200.200.3 # si Transmission está habilitado
+When something fails, walk these layers from the bottom up until you find
+where it breaks.
 
-  # en scarif (host)
-  sudo wg show
-  ping -c2 10.200.200.1
+1. WireGuard tunnel up
 
-  # en scarif (si Transmission está habilitado)
-  sudo ip netns exec wg_client wg show
-  sudo ip netns exec wg_client ping -c2 10.200.200.1
-  Si "latest handshake" no aparece: clave mal, endpoint incorrecto, o UDP 51820 bloqueado en algún firewall (mirar networking.firewall.allowedUDPPorts en hoth y, si tu router lo hace, NAT saliente en casa).
+   ```bash
+   # on hoth
+   sudo wg show          # recent handshake with scarif
+   ping -c2 10.200.200.2 # mgmt peer
+   ping -c2 10.200.200.3 # if Transmission is on
 
-  2. Immich alcanzable por el túnel (camino entrada)
-  # en hoth
-  curl -sI http://10.200.200.2:2283/api/server/ping
-  Si conecta pero 403/404: bien, llegas; si "connection refused": Immich no escucha en esa IP (revisar host = "0.0.0.0" en modules/services/immich/default.nix:46). Si "connection timed out": firewall en
-  scarif — abrir 2283 en wg0 (networking.firewall.interfaces.wg0.allowedTCPPorts = [ 2283 ]).
+   # on scarif (host)
+   sudo wg show
+   ping -c2 10.200.200.1
 
-  3. Proxy corriendo en hoth
-  sudo systemctl status podman-immich-public-proxy
-  curl -sI http://127.0.0.1:3000/
-  sudo podman logs --tail 50 immich-public-proxy
-  Los logs del proxy te dicen explícitamente si no puede llegar a IMMICH_URL (timeouts → vuelves a la capa 2).
+   # on scarif (if Transmission is on)
+   sudo ip netns exec wg_client wg show
+   sudo ip netns exec wg_client ping -c2 10.200.200.1
+   ```
 
-  4. Caddy + certificado
-  sudo systemctl status caddy acme-dbr.io
-  sudo journalctl -u caddy -f                    # en otra terminal
-  # desde tu portátil:
-  curl -sv https://photos.dbr.io/ | head
-  openssl s_client -connect photos.dbr.io:443 -servername photos.dbr.io </dev/null 2>/dev/null \
-    | openssl x509 -noout -issuer -dates         # issuer = Let's Encrypt, no expirado
-  Si el cert no sale: journalctl -u acme-dbr.io — el DNS-01 falla si el token de Cloudflare no tiene permiso Zone:DNS:Edit sobre dbr.io.
+   If "latest handshake" does not appear, the key or the endpoint is wrong, or
+   UDP 51820 is blocked by a firewall (check `networking.firewall.allowedUDPPorts`
+   on hoth and, if your router does it, outbound NAT at home).
 
-  5. DNS público
-  dig +short photos.dbr.io
-  # debe devolver la IPv4 de hoth (terraform output server_ipv4)
+2. Immich reachable through the tunnel (inbound path)
 
-  6. End-to-end de verdad
-  - En Immich (desde casa): crear un álbum, compartirlo, copiar el link /share/<key>.
-  - En el móvil con 4G/datos (importante, no por wifi de casa): abrir https://photos.dbr.io/share/<key>. Si cargan miniaturas → el proxy hace hop completo de bytes hoth → scarif → de vuelta.
+   ```bash
+   # on hoth
+   curl -sI http://10.200.200.2:2283/api/server/ping
+   ```
 
-  7. Salida de Transmission (camino contrario)
-  # IP saliente desde el netns DEBE ser la pública de hoth
-  sudo ip netns exec wg_client curl -s ifconfig.me
-  # IP saliente fuera del netns es la tuya doméstica
-  curl -s ifconfig.me
-  Si son la misma → el netns no está saliendo por hoth, mirar la default route dentro del netns. En la WebUI de Transmission, añadir un tracker tipo http://ipv4.icanhazip.com o usar checkmyip en algún cliente
-   de torrent — IP reportada = IP de hoth.
+   A 403 or 404 means the request arrives. "Connection refused" means Immich
+   does not listen on that IP (check `host = "0.0.0.0"` in
+   `modules/services/immich/default.nix`). "Connection timed out" points at the
+   firewall on scarif: open 2283 on wg0
+   (`networking.firewall.interfaces.wg0.allowedTCPPorts = [ 2283 ]`).
 
-  Monitorización continua (la parte de mantenimiento simple)
-  - Ya tienes Prometheus en scarif. Añade un blackbox_exporter haciendo probe HTTPS a https://photos.dbr.io/healthz cada minuto y un alert si falla > 5 min.
-  - Aprovecha tu telegram-notify (modules/common/telegram-notify.nix) para alertar si:
-    - wg show no muestra handshake en los últimos 3 min.
-    - El acme-dbr.io.service falla un renew.
-  - Métrica clave que conviene exportar: el "latest handshake" de cada peer (existe prometheus-wireguard-exporter). Con eso ves si el túnel se cae aunque la app siga sirviendo desde caché.
+3. Proxy running on hoth
 
-  Resumen del orden mental cuando algo se rompe: DNS → cert → Caddy → proxy → WG → Immich. El 80% de los fallos serán capa 1 (handshake) o capa 4 (cert/CF token).
+   ```bash
+   sudo systemctl status podman-immich-public-proxy
+   curl -sI http://127.0.0.1:3000/
+   sudo podman logs --tail 50 immich-public-proxy
+   ```
 
+   The proxy logs say when it cannot reach `IMMICH_URL` (timeouts send you back
+   to layer 2).
 
- ssh -p 69 luke@hoth 'sudo systemctl reset-failed podman-immich-public-proxy podman-scrapy-bot && sudo systemctl restart podman-immich-public-proxy podman-scrapy-bot'
+4. Caddy and certificate
+
+   ```bash
+   sudo systemctl status caddy acme-dbr.io
+   sudo journalctl -u caddy -f                    # in another terminal
+   # from your laptop (through Cloudflare):
+   curl -sv https://photos.dbr.io/ | head
+   # on hoth (the origin certificate; from outside you see Cloudflare's edge certificate):
+   openssl s_client -connect 127.0.0.1:443 -servername photos.dbr.io </dev/null 2>/dev/null \
+     | openssl x509 -noout -issuer -dates         # issuer = Let's Encrypt, not expired
+   ```
+
+   If the certificate is not issued, read `journalctl -u acme-dbr.io`. DNS-01
+   fails if the Cloudflare token lacks the Zone:DNS:Edit permission on dbr.io.
+
+5. Public DNS
+
+   ```bash
+   dig +short photos.dbr.io
+   # the record is proxied, so this returns Cloudflare addresses; the origin
+   # behind it is hoth's IPv4 (the ipv4 field of terraform/hoth-network.json)
+   ```
+
+6. Real end to end
+
+   - In Immich (from home): create an album, share it and copy the
+     `/share/<key>` link.
+   - On a phone over mobile data (not home Wi-Fi): open
+     `https://photos.dbr.io/share/<key>`. If thumbnails load, the proxy carries
+     the bytes all the way from hoth to scarif and back.
+
+7. Transmission egress (the other direction)
+
+   ```bash
+   # outbound IP from the netns MUST be hoth's public IP
+   sudo ip netns exec wg_client curl -s ifconfig.me
+   # outbound IP outside the netns is your home IP
+   curl -s ifconfig.me
+   ```
+
+   If both match, the netns is not going out through hoth; check the default
+   route inside the netns. In the Transmission web UI, add a tracker such as
+   `http://ipv4.icanhazip.com`, or use a check-my-IP torrent: the reported IP
+   must be hoth's.
+
+### Ongoing monitoring
+
+- Prometheus already runs on scarif. Add a blackbox_exporter HTTPS probe for
+  `https://photos.dbr.io/healthz` every minute and an alert if it fails for more
+  than 5 minutes.
+- Use telegram-notify (`modules/common/telegram-notify.nix`) to alert when:
+  - `wg show` shows no handshake in the last 3 minutes.
+  - `acme-dbr.io.service` fails a renewal.
+- Export the "latest handshake" of each peer (prometheus-wireguard-exporter
+  does this). It shows when the tunnel drops even if the app keeps serving
+  from cache.
+
+Order to check when something breaks: DNS, certificate, Caddy, proxy,
+WireGuard, Immich. Most failures are in layer 1 (handshake) or layer 4
+(certificate or Cloudflare token).
+
+## Restart the public proxies on hoth
+
+```bash
+ssh -p 69 luke@hoth 'sudo systemctl reset-failed podman-immich-public-proxy podman-scrapy-bot && sudo systemctl restart podman-immich-public-proxy podman-scrapy-bot'
+```

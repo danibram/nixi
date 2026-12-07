@@ -1,206 +1,206 @@
-# Copyparty en scarif y hoth
+# Copyparty on scarif and hoth
 
-Scarif sirve la raíz del disco de 2 TB, montada en `/mnt/media`. Tu cuenta entra
-por `files.local.dbr.io` a través de Tailscale. Los familiares abren enlaces bajo
-`https://files.dbr.io/s/`, que hoth reenvía a scarif por WireGuard.
+Scarif serves the root of the 2 TB disk, mounted at `/mnt/media`. Your account
+signs in at `files.local.dbr.io` over Tailscale. Family members open links under
+`https://files.dbr.io/s/`, which hoth forwards to scarif over WireGuard.
 
-La cuenta privada tiene permisos completos con `accountAccess = "admin"`.
-Puede leer, subir, copiar, mover, renombrar y borrar archivos, ver archivos ocultos
-y administrar copyparty. `"upload"` permite leer y subir, y `"read-only"` solo leer. El
-contenedor monta el disco con escritura y una ACL permite a su UID 1000 crear
-archivos en la raíz. El módulo conserva el propietario y los permisos de los
-archivos existentes. Las carpetas nuevas heredan esa ACL. Los enlaces, sesiones e índices
-persisten en `/mnt/docker/copyparty/config`, en el SSD. La imagen oficial está
-fijada a la versión 1.20.26 y a su digest.
+The private account has full permissions with `accountAccess = "admin"`.
+It can read, upload, copy, move, rename and delete files, see hidden files
+and administer copyparty. `"upload"` allows reading and uploading, and `"read-only"` only reading. The
+container mounts the disk read-write and an ACL lets its UID 1000 create
+files at the root. The module keeps the owner and permissions of existing
+files. New folders inherit that ACL. Links, sessions and indexes
+persist in `/mnt/docker/copyparty/config`, on the SSD. The official image is
+pinned to version 1.20.26 and its digest.
 
-## Qué configura cada archivo
+## What each file configures
 
-| Archivo | Responsabilidad |
+| File | Responsibility |
 | --- | --- |
-| `default.nix` | Servicio de scarif, contenedor, secreto, tema, guía, acceso privado y gateway WireGuard. |
-| `program-config.nix` | Genera la configuración de copyparty, cuentas permitidas, permisos, estado y enlaces. |
-| `public-proxy.nix` | Añade el dominio público a Caddy en hoth. |
-| `share-routes.nix` | Genera la política pública que aplican hoth y el gateway de scarif. |
-| `theme/` | Tema familiar: `family.css`, iconos (`icons.css`) y textos en español (`archivos.js`). |
-| `family-README.md` | Guía corta para descargar, mostrada bajo la lista. |
+| `default.nix` | Scarif service, container, secret, theme, guide, private access and WireGuard gateway. |
+| `program-config.nix` | Generates the copyparty configuration, allowed accounts, permissions, state and links. |
+| `public-proxy.nix` | Adds the public domain to Caddy on hoth. |
+| `share-routes.nix` | Generates the public policy that hoth and the scarif gateway apply. |
+| `theme/` | Family theme: `family.css`, icons (`icons.css`) and Spanish UI text (`archivos.js`). |
+| `family-README.md` | Short download guide, shown below the file list. |
 
-Los hosts solo activan los módulos y señalan la ruta del disco y los dominios.
-Nix genera los archivos de los programas; no hay que editar Caddyfiles ni archivos
-`.conf` en los servidores.
+The hosts only enable the modules and point at the disk path and the domains.
+Nix generates the program files; there are no Caddyfiles or `.conf` files to
+edit on the servers.
 
-## Acceso privado y público
+## Private and public access
 
-El acceso privado exige una conexión de Tailscale. Copyparty restringe también la
-cuenta `dbr` a las direcciones privadas permitidas. Caddy envía la IP del cliente
-al contenedor; copyparty solo acepta esa cabecera desde loopback o el gateway del
-puente de Podman, que por defecto es `10.88.0.1`.
+Private access requires a Tailscale connection. Copyparty also restricts the
+`dbr` account to the allowed private addresses. Caddy sends the client IP to the
+container; copyparty accepts that header only from loopback or the Podman bridge
+gateway, `10.88.0.1` by default.
 
-El gateway de scarif escucha en `10.200.200.2:3924` y admite únicamente a hoth en
-`10.200.200.1`. El contenedor escucha en el puerto 3923 publicado solo en loopback.
-Hoth cambia la cabecera `Host` a la dirección del upstream para que Caddy en
-scarif seleccione ese gateway, aunque el navegador visite `files.dbr.io`.
+The scarif gateway listens on `10.200.200.2:3924` and admits only hoth at
+`10.200.200.1`. The container listens on port 3923, published only on loopback.
+Hoth rewrites the `Host` header to the upstream address so that Caddy on
+scarif picks that gateway, even though the browser visits `files.dbr.io`.
 
-La política pública permite enlaces `/s/<código>/`, el CSS y los recursos estáticos
-que necesita la página. Bloquea las rutas generales, las operaciones de gestión,
-los parámetros desconocidos y los métodos de escritura. POST queda permitido en
-los enlaces solo para formularios multipart de hasta 64 KB, que usa la pantalla
-de contraseña. Selecciona solo lectura al crear enlaces para la familia.
-Los permisos de tu cuenta privada no se conceden automáticamente al destinatario
-de un enlace. Cada enlace tiene sus propios permisos.
+The public policy allows `/s/<code>/` links plus the CSS and static assets the
+page needs. It blocks general paths, management operations, unknown parameters
+and write methods. POST is allowed on links only for multipart forms up to
+64 KB, which the password screen uses. Choose read-only when you create links
+for the family. The permissions of your private account do not pass to the
+recipient of a link. Each link has its own permissions.
 
-Los enlaces caducados o revocados dejan de permitir nuevas descargas. El proxy
-responde con `Cache-Control: private, no-store` para evitar que una caché siga
-sirviéndolos después. Una descarga ya iniciada puede terminar y los archivos que
-el destinatario haya guardado permanecen en su dispositivo.
+Expired or revoked links stop allowing new downloads. The proxy answers with
+`Cache-Control: private, no-store` so no cache keeps serving them afterwards.
+A download already in progress can finish, and files the recipient saved stay
+on their device.
 
-## Cuenta y secreto
+## Account and secret
 
-`secrets/copyparty_accounts.age` contiene la cuenta `dbr` con una contraseña
-inicial aleatoria. Solo el deployer y scarif pueden descifrarlo. El módulo declara
-el secreto de agenix y lo monta en modo lectura dentro del contenedor.
+`copyparty_accounts.age` in nixi-private (cloned at `secrets/`) holds the `dbr`
+account with a random initial password. Only the deployer and scarif can
+decrypt it. The module declares the agenix secret and mounts it read-only inside
+the container.
 
-Para cambiar la contraseña, edita el secreto con agenix desde la raíz del repo.
+To change the password, edit the secret with agenix from the repo root.
 
 ```sh
 cd secrets
 nix run github:ryantm/agenix -- -i ~/.ssh/scarif_ed25519 -e copyparty_accounts.age
 ```
 
-El contenido tiene este formato. Sustituye el texto de ejemplo por tu contraseña.
+The content has this format. Replace the sample text with your password.
 
 ```text
 [accounts]
-  dbr: contraseña
+  dbr: password
 ```
 
-Después del despliegue puedes consultar la cuenta inicial desde scarif.
+After the deploy you can read the initial account on scarif.
 
 ```sh
 ssh luke@scarif 'cat /run/agenix/copyparty_accounts'
 ```
 
-## Desplegar
+## Deploy
 
-Usa las recetas del `justfile` para aplicar cambios en los hosts.
+Use the `Justfile` recipes to apply changes to the hosts.
 
-1. Crea un registro DNS para `files.dbr.io` que apunte a hoth. Si usas el proxy de
-   Cloudflare, evita reglas que fuercen la caché de los enlaces.
-2. Haz que `files.local.dbr.io` resuelva a la IP de Tailscale de scarif,
-   `100.109.74.44`, sin proxy de Cloudflare. Un registro específico para este
-   nombre evita heredar la IP LAN del wildcard `*.local.dbr.io`. Si apunta a
-   `10.0.0.2`, un dispositivo en casa puede entrar por la LAN incluso con
-   Tailscale conectado y recibir 403. El portal exige una conexión por Tailscale.
-3. Ejecuta `just check` y despliega scarif antes de hoth.
-
-```sh
-just deploy-scarif
-just deploy-hoth
-```
-
-Comprueba la cuenta privada, crea un enlace con contraseña y caducidad, y ábrelo
-sin Tailscale. La raíz `https://files.dbr.io/` debe responder 404. Revisa el gateway
-real de Podman si la cuenta privada rechaza el inicio de sesión; puedes ajustar
-`trustedProxyAddresses` en el módulo.
-
-El módulo instala `README.md` en la raíz del disco solo si no existe ningún archivo
-ni enlace con ese nombre. No sobrescribe una guía existente. Copia la guía a las
-subcarpetas que quieras compartir si también deben mostrarla. Puedes desactivar
-la instalación con `installGuide = false`.
-
-## Prueba local de la interfaz
-
-Descarga `copyparty-sfx.py` de la
-[versión oficial 1.20.26](https://github.com/9001/copyparty/releases/tag/v1.20.26).
-Desde la raíz del repo, ejecuta lo siguiente.
+1. Create a DNS record for `files.dbr.io` that points at hoth. If you use the
+   Cloudflare proxy, avoid rules that force caching of the links.
+2. Make `files.local.dbr.io` resolve to scarif's Tailscale IP,
+   `100.109.74.44`, without the Cloudflare proxy. A record for this exact name
+   keeps it from inheriting the LAN IP of the `*.local.dbr.io` wildcard. If it
+   points at `10.0.0.2`, a device at home can come in over the LAN even with
+   Tailscale connected and get a 403. The portal requires a Tailscale connection.
+3. Run `just diff scarif` and `just diff hoth`, then deploy scarif before hoth.
 
 ```sh
-bash modules/services/copyparty/preview.sh /ruta/a/copyparty-sfx.py
+just deploy scarif
+just deploy hoth
 ```
 
-Abre <http://127.0.0.1:3929/> con `demo` y `demo-local` (admin) o con `familia` y
-`familia-local` (solo lectura). Usa archivos de ejemplo con nombres y tamaños
-realistas, permite crear enlaces y empieza con estado nuevo en cada ejecución. Ctrl+C detiene
-el servidor. Esta prueba muestra la interfaz completa; la política pública se
-comprueba por separado con Caddy.
+Check the private account, create a link with a password and an expiry, and open
+it without Tailscale. The root `https://files.dbr.io/` must answer 404. If the
+private account refuses to sign in, check the real Podman gateway; you can set
+`trustedProxyAddresses` in the module.
 
-## Tema y actualizaciones
+The module installs `README.md` at the disk root only if no file or link with
+that name exists. It does not overwrite an existing guide. Copy the guide into
+the subfolders you want to share if they should show it too. You can turn off
+the install with `installGuide = false`.
 
-Los archivos activos del tema corresponden a la [revisión `afefefa` de Archivos](https://github.com/danibram/copyparty-family-theme/tree/afefefa259bf4d658de50c0ae24eb529b0bd511d/theme).
+## Local UI preview
 
-Copyparty carga el tema con dos opciones oficiales: `html-head-s` para el CSS
-(`icons.css` + `family.css`, también en el visor Markdown) y `js-browser` para
-`archivos.js`. No cambia el HTML de copyparty; el CSS lo reorganiza y el JS solo
-añade textos, atributos e iconos:
+Download `copyparty-sfx.py` from the
+[official 1.20.26 release](https://github.com/9001/copyparty/releases/tag/v1.20.26).
+From the repo root, run:
 
-- Cabecera con los permisos del volumen actual. Ajustes y las acciones de
-  mover, cortar y borrar solo se ven como admin.
-- Lista con un botón de selección por fila que admite teclado, iconos por tipo, tamaños legibles
-  (`ui-filesz: 7`) y fechas como "Hoy, 20:20" o "3 oct". El texto ISO sigue en la
-  celda para que copyparty ordene igual.
-- Barra inferior flotante con "Descargar", "Descargar en ZIP", "Descargar todo" y
-  "Compartir"; en el móvil ocupa todo el ancho.
-- Diálogos de subida, crear carpeta y compartir traducidos. El campo `#sh_vp` del
-  diálogo de compartir no se toca porque copyparty lo relee al compartir la carpeta.
-- Los enlaces `/s/<código>/` ocultan el árbol, la ruta interna y el acceso, y
-  muestran "Compartido contigo".
-- La pantalla de contraseña de un enlace usa el diseño del login y oculta el
-  "403" de copyparty, que sale igual al llegar y tras una contraseña incorrecta.
-- El README incrustado vive en un iframe aislado; `archivos.js` le añade su
-  propio estilo antes de que copyparty cree el iframe.
-- Un clic en el hueco de una fila la selecciona o deselecciona; el nombre abre.
-- Las carpetas se muestran sin la `/` final. La barra queda en un `span` oculto,
-  así que el texto que lee copyparty no cambia.
-- La carga se indica con una barra fina en el borde superior en lugar del 🌲.
-- En el móvil la cabecera es una sola barra (título, rol y salir), la barra de
-  herramientas se desliza en horizontal y el visor de texto usa una fila de
-  iconos.
+```sh
+bash modules/services/copyparty/preview.sh /path/to/copyparty-sfx.py
+```
 
-Copyparty sustituye la página por su pantalla de error ante cualquier excepción,
-así que cada paso de `archivos.js` va envuelto en `try/catch`. Si una versión nueva
-de copyparty cambia un id, el tema pierde ese detalle pero la app sigue funcionando.
-La consola π está oculta con `ui-norepl`. La política CSP permite los scripts con
-nonce y bloquea `eval`.
+Open <http://127.0.0.1:3929/> with `demo` and `demo-local` (admin) or with `familia` and
+`familia-local` (read-only). The preview uses sample files with realistic names
+and sizes, allows creating links and starts from fresh state on every run. Ctrl+C
+stops the server. It shows the whole UI; the public policy is tested separately
+with Caddy.
 
-`sensible.css` ya no se carga; queda como referencia de las traducciones de Sensible.
+## Theme and updates
 
-Después de actualizar copyparty, revisa el menú de descarga, carpetas ZIP,
-contraseñas, caducidad, revocación y bloqueo de rutas públicas. Amplía la lista de
-parámetros públicos solo cuando una función de lectura comprobada lo necesite.
+The active theme files match [revision `afefefa` of Archivos](https://github.com/danibram/copyparty-family-theme/tree/afefefa259bf4d658de50c0ae24eb529b0bd511d/theme).
 
-## Validación realizada
+Copyparty loads the theme through two official options: `html-head-s` for the CSS
+(`icons.css` + `family.css`, also in the Markdown viewer) and `js-browser` for
+`archivos.js`. The theme does not change copyparty's HTML; the CSS rearranges it
+and the JS only adds text, attributes and icons:
 
-El 12 de octubre de 2026 se evaluaron los dos hosts y pasó
-`nix flake check --no-build`. Se construyeron solo sus Caddyfiles y se comprobaron
-con el paquete Caddy seleccionado por cada configuración.
+- Header with the permissions of the current volume. Settings and the move, cut
+  and delete actions are visible only to admins.
+- List with a keyboard-accessible select button per row, icons by type, readable
+  sizes (`ui-filesz: 7`) and dates such as "Hoy, 20:20" or "3 oct". The ISO text
+  stays in the cell so copyparty sorts the same way.
+- Floating bottom bar with "Descargar", "Descargar en ZIP", "Descargar todo" and
+  "Compartir"; on mobile it spans the full width.
+- Upload, new folder and share dialogs are translated. The `#sh_vp` field of the
+  share dialog is left alone because copyparty reads it again when sharing the folder.
+- `/s/<code>/` links hide the tree, the internal path and the sign-in, and
+  show "Compartido contigo".
+- The password screen of a link uses the login design and hides copyparty's
+  "403", which appears both on arrival and after a wrong password.
+- The embedded README lives in a sandboxed iframe; `archivos.js` adds its own
+  style before copyparty creates the iframe.
+- A click on the empty part of a row selects or deselects it; the name opens it.
+- Folders show without the trailing `/`. The slash stays in a hidden `span`,
+  so the text copyparty reads does not change.
+- Loading shows as a thin bar at the top edge instead of the 🌲.
+- On mobile the header is a single bar (title, role and sign-out), the toolbar
+  scrolls sideways and the text viewer uses a row of icons.
 
-Una instancia local de copyparty 1.20.25 y Caddy comprobó descargas de archivos,
-carpetas ZIP, contraseña mediante URL y formulario del navegador, revocación y
-caducidad real de un minuto. También comprobó el bloqueo de rutas generales,
-administración, parámetros codificados, métodos no permitidos y acceso a otros
-archivos desde un enlace que comparte uno solo. Las respuestas de descarga
-incluyeron la cabecera que impide su almacenamiento en caché.
+Copyparty replaces the page with its error screen on any exception, so every
+step of `archivos.js` is wrapped in `try/catch`. If a new copyparty version
+changes an id, the theme loses that detail but the app keeps working.
+The π console is hidden with `ui-norepl`. The CSP allows scripts with a nonce
+and blocks `eval`.
 
-El despliegue del 12 de octubre de 2026 activó ambos hosts mediante las recetas
-del `justfile`. Se creó el registro A de `files.dbr.io` apuntando a hoth, con el
-proxy de Cloudflare activo. El portal privado respondió 200 por Tailscale y 403
-desde la LAN. La descarga de la guía y el tema funcionaron por Cloudflare; la raíz
-pública y las rutas de administración respondieron 404.
-La descarga protegida devolvió los mismos 607 bytes que la guía original,
-con `Cache-Control: private, no-store`. También se comprobó la revocación de
-un enlace por el recorrido completo con Cloudflare.
-Un enlace protegido de un minuto dejó de descargar y respondió 403 al caducar.
+`sensible.css` is no longer loaded; it stays as a reference for the Sensible
+translations.
 
-La configuración con subidas privadas pasó `just check`. Una prueba local con
-esa configuración subió un archivo por multipart desde la cuenta privada y
-comprobó que un enlace de lectura rechazaba la subida con 403. Después del
-despliegue de scarif se verificó una subida real al disco, la descarga del mismo
-archivo por Cloudflare y el rechazo de escritura en su enlace público de lectura.
-Se revocó el enlace de prueba y se retiró el archivo subido.
+After updating copyparty, check the download menu, ZIP folders, passwords,
+expiry, revocation and public path blocking. Extend the list of public
+parameters only when a tested read feature needs it.
 
-La configuración de administrador pasó `just check` y una prueba local de copiar,
-renombrar y borrar. Un enlace de lectura rechazó esas tres operaciones con 403.
+## Validation done
 
-La imagen carga automáticamente los archivos `.conf` montados en `/cfg`. No
-añadas esos mismos archivos mediante argumentos `-c`, porque duplicarías los
-volúmenes. La unidad que instala la guía conserva su estado después de terminar
-para permitir reinicios del contenedor.
+On 12 October 2026 both hosts were evaluated and `nix flake check --no-build`
+passed. Only their Caddyfiles were built, and each was checked with the Caddy
+package its configuration selects.
+
+A local copyparty 1.20.25 instance with Caddy tested file downloads, ZIP
+folders, passwords through the URL and the browser form, revocation and a real
+one-minute expiry. It also tested blocking of general paths, administration,
+encoded parameters, disallowed methods and access to other files from a link
+that shares a single file. Download responses carried the header that prevents
+caching.
+
+The 12 October 2026 deploy activated both hosts through the recipes the
+`justfile` had at the time. An A record for `files.dbr.io` pointing at hoth was
+created, with the Cloudflare proxy on. The private portal answered 200 over
+Tailscale and 403 from the LAN. Downloading the guide and the theme worked
+through Cloudflare; the public root and the admin paths answered 404.
+The protected download returned the same 607 bytes as the original guide,
+with `Cache-Control: private, no-store`. Revoking a link was also tested over
+the full path through Cloudflare.
+A one-minute protected link stopped downloading and answered 403 when it expired.
+
+The configuration with private uploads passed `just check` (a recipe that no
+longer exists). A local test with that configuration uploaded a file by
+multipart from the private account and confirmed that a read link refused the
+upload with 403. After the scarif deploy a real upload to the disk, a download
+of the same file through Cloudflare and the refusal of writes on its public
+read link were verified. The test link was revoked and the uploaded file removed.
+
+The admin configuration passed `just check` and a local test of copy, rename
+and delete. A read link refused those three operations with 403.
+
+The image loads every `.conf` file mounted at `/cfg` on its own. Do not add the
+same files with `-c` arguments, because that would duplicate the volumes. The
+unit that installs the guide stays active after it finishes so the container
+can restart.

@@ -2,11 +2,11 @@
 # Open an SSH session to a host with its pinned host key and deploy key,
 # independent of ~/.ssh/config.
 #
-#   scripts/nixos-ssh.sh <hoth|scarif|scarif2> ssh [command...]
+#   scripts/nixos-ssh.sh <hoth|scarif|scarif2> [command...]
 set -euo pipefail
 
-profile=$1
-shift 2
+profile=${1:?host}
+shift
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 
 case "$profile" in

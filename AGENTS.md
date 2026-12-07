@@ -1,7 +1,9 @@
-# Trabajar en nixi-private
+# Working on nixi
 
-Lee el [README](README.md) para preparar cambios de Hoth, Scarif y el Mac. Los módulos reutilizables se editan en [nixi](https://github.com/danibram/nixi). Actualiza su revisión en `flake.lock` después de evaluar los perfiles que los importan.
+Read the [README](README.md) first. This repo is public; `./secrets` is a clone of the private repo and is ignored by Git here.
 
-Usa los nombres de los secretos, las rutas y los estados de los servicios para verificar cambios. Mantén los valores descifrados fuera de las salidas de herramientas, los diffs y los mensajes. Comprueba los destinatarios de cada `.age` antes de añadirlo.
-
-Confirma que el remoto de este checkout apunta al repo privado antes de subir archivos de despliegue o secretos cifrados.
+- Never print, diff or commit decrypted secrets. Check a secret's recipients in `secrets/secrets.nix` before adding or re-encrypting it.
+- Check a change with `just diff <host>` before activating it. The output must explain every package and `/etc` change.
+- Activate changes that touch the firewall, SSH, Tailscale or WireGuard with `just trial <host>`, open a new SSH session, then `just confirm <host>`.
+- On scarif, do not run `zpool import`, `smartctl` or anything else that reads the `tank` disks. The pool stays exported so the disks can sleep.
+- Commit `secrets/` before running `just lock`, and push `nixi-private` before pushing a `flake.lock` that points at a new commit of it.

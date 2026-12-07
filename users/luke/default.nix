@@ -1,6 +1,6 @@
-# Home-manager profile para el unix-user `luke` (servidor hoth).
-# Misma persona que `dbr` en el Mac pero username distinto + sin las piezas
-# Mac-only (modules/dots/git tiene refs a Sourcetree / `code --wait`).
+# Home-manager profile for the unix user `luke` on hoth.
+# Same person as `dbr` on the Mac, with another username and without the
+# Mac-only pieces (modules/dots/git refers to Sourcetree and `code --wait`).
 { username, lib, pkgs, ... }:
 
 {

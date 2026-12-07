@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -f "$1" ]]; then
-  echo 'Uso: bash preview.sh /ruta/a/copyparty-sfx.py' >&2
+  echo 'Usage: bash preview.sh /path/to/copyparty-sfx.py' >&2
   exit 1
 fi
 
@@ -33,8 +33,8 @@ for name, size in [
     with open(f"{root}/{name}", "wb") as f:
         f.truncate(size)
 EOF
-printf 'Ejemplos y estado: %s\n' "$preview_dir"
-printf 'Admin: demo / demo-local\nSolo lectura: familia / familia-local\n'
+printf 'Sample files and state: %s\n' "$preview_dir"
+printf 'Admin: demo / demo-local\nRead-only: familia / familia-local\n'
 
 XDG_CONFIG_HOME="$preview_dir/state" python3 "$1" \
   -i 127.0.0.1 -p 3929 --http-only --no-robots --no-thumb \

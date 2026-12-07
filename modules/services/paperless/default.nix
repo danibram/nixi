@@ -43,7 +43,7 @@ in {
 
     services.paperless = {
       enable = true;
-      address = "0.0.0.0";  # Escuchar en todas las interfaces
+      address = "0.0.0.0";  # Listen on every interface
       port = 8000;
       passwordFile = cfg.passwordFile;
       user = cfg.user;

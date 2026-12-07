@@ -1,6 +1,6 @@
-# Home-manager profile para el user `dbr`.
-# Importa los módulos de dots/. Pensado para reutilizarse en darwin Y nixos.
-# Si en el futuro hay un subset distinto para servidor, crear users/dbr/server.nix.
+# Home-manager profile for the user `dbr`.
+# Imports the modules in dots/ and works on both darwin and NixOS.
+# If a server needs a different subset, create users/dbr/server.nix.
 { username, ... }:
 
 {
@@ -11,9 +11,9 @@
   ];
 
   home.username = username;
-  # homeDirectory queda determinado por el sistema operativo donde se importe;
-  # en darwin = /Users/<user>, en nixos = /home/<user>. Home-manager lo deduce
-  # del módulo nativo, pero podemos forzarlo si hace falta:
+  # homeDirectory depends on the OS that imports this profile: /Users/<user>
+  # on darwin, /home/<user> on NixOS. Home-manager reads it from the system
+  # module; set it here only if that is ever wrong:
   # home.homeDirectory = lib.mkDefault "/Users/${username}";
 
   home.stateVersion = "25.11";

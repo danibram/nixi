@@ -66,7 +66,7 @@ Device: $ZEVENT_VDEV_PATH}"
       archive="$backupDir/vaultwarden-$(date -u +%Y%m%dT%H%M%S.%NZ).tar.gz.age"
       mv -T -- "$pendingArchive" "$archive"
       pendingArchive=
-      printf 'Copia de Vaultwarden guardada en %s\n' "$archive"
+      printf 'Vaultwarden backup saved to %s\n' "$archive"
     '';
   };
 in
@@ -100,18 +100,17 @@ in
   environment.shellAliases = {
     tank-on  = "sudo zpool import tank";
     tank-off = "sudo zpool export tank";
-    check-sleep = "sudo hdparm -C /dev/sd[a-z]"; # Un vistazo rápido al estado de todos
+    check-sleep = "sudo hdparm -C /dev/sd[a-z]"; # Quick look at the power state of every disk
   };
 
-  # Backup semanal a la cold storage
+  # Weekly backup to cold storage
   systemd.services.backup-to-tank = {
-    description = "Copia semanal de Immich y Vaultwarden en tank";
+    description = "Weekly backup of Immich and Vaultwarden to tank";
     serviceConfig = {
       Type = "oneshot";
-      # Definimos el script de forma declarativa
       ExecStart = let
         backupScript = pkgs.writeShellScript "backup-workflow" ''
-          set -eu # Detener el script si algo falla
+          set -eu # Stop the script if anything fails
 
           importedTank=false
           cleanup() {
@@ -138,7 +137,7 @@ in
 
           case "$(${pkgs.util-linux}/bin/findmnt -rn -o SOURCE,FSTYPE --mountpoint /mnt/tank)" in
             "tank zfs"|"tank/"*" zfs") ;;
-            *) echo "El pool tank no está montado en /mnt/tank." >&2; exit 1 ;;
+            *) echo "The tank pool is not mounted at /mnt/tank." >&2; exit 1 ;;
           esac
 
           status=0
@@ -158,32 +157,32 @@ in
   systemd.timers.backup-to-tank = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = "Sun 04:00:00"; # Todos los domingos a las 4 AM
-      Persistent = true;           # Si el PC estaba apagado, lo hace al encenderlo
+      OnCalendar = "Sun 04:00:00"; # Every Sunday at 4 AM
+      Persistent = true;           # If the machine was off, run at the next boot
     };
   };
 
-  # Mensual scrub a la cold storage
+  # Monthly scrub of cold storage
   services.zfs.autoScrub.enable = false;
   systemd.services.zfs-scrub-tank = {
-    description = "Mantenimiento Mensual ZFS (Scrub) para el RAID de 32TB";
+    description = "Monthly ZFS scrub of the 32 TB RAID";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = let
         scrubScript = pkgs.writeShellScript "monthly-scrub" ''
-          echo "Iniciando mantenimiento mensual..."
+          echo "Starting monthly maintenance..."
           ${pkgs.zfs}/bin/zpool import tank
 
-          # Lanzamos el scrub y usamos '-w' para que el script ESPERE a que termine
-          echo "Realizando SCRUB (esto puede tardar horas)..."
+          # '-w' makes the script wait until the scrub finishes
+          echo "Running scrub (this can take hours)..."
           ${pkgs.zfs}/bin/zpool scrub -w tank
 
-          echo "Mantenimiento finalizado. Exportando pool..."
+          echo "Maintenance finished. Exporting pool..."
           ${pkgs.zfs}/bin/zpool export tank
         '';
       in "${tankLock} ${scrubScript}";
     };
-    # Lo programamos, por ejemplo, el primer domingo de cada mes a las 01:00 AM
+    # First Sunday of every month at 01:00 AM
     startAt = "Sun *-*-1..7 01:00:00";
   };
 }

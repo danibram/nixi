@@ -1,4 +1,4 @@
-# Darwin host factory — parallel to mkHost.nix.
+# Darwin host factory.
 # Standardises darwin system creation and wires home-manager.
 { nix-darwin, nixpkgs-unstable ? null, home-manager, inputs }:
 

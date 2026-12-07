@@ -63,7 +63,7 @@
   fileSystems."/mnt/docker" =
     { device = "/dev/disk/by-uuid/117ca20e-dec9-48c9-9b4d-0818cb693f42";
       fsType = "ext4";
-      options = [ "noatime" "discard" ];  # discard para TRIM en SSD
+      options = [ "noatime" "discard" ];  # discard enables TRIM on the SSD
     };
 
   fileSystems."/mnt/media" = {

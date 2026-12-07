@@ -1,48 +1,24 @@
-# Provision Hoth on Hetzner Cloud
+# Provision hoth on Hetzner Cloud
 
-Hoth's deploy key lives at `~/.ssh/hoth_deploy_ed25519`. Terraform uses
-[`hosts/hoth/deploy_key.pub`](../hosts/hoth/deploy_key.pub) to authorize SSH
-during installation. NixOS authorizes the same public key for `luke`.
+Terraform creates the VM, its deploy SSH key entry and `hoth-network.json` with the public IPv4. It does not generate hoth's SSH host key: that key is `secrets/hostkeys/hoth_ed25519.age`, so a rebuilt hoth keeps the identity that its agenix secrets are encrypted to.
 
-## Use the existing Terraform state
-
-This repository contains the Terraform configuration. The existing local state, input values, and generated private SSH keys live outside Git. Keep using the checkout that owns that local state for Terraform until you move the state to a private backend or to the new checkout.
-
-Verify that `terraform state list` shows the existing Hoth resources before running `plan` or `apply` from a new checkout. An empty state would plan to create another server.
-
-## Provision a new Hoth
-
-From the repository root, copy `terraform/terraform.tfvars.example` to
-`terraform/terraform.tfvars` and set your Hetzner Cloud API token.
+The state and `terraform.tfvars` (with the Hetzner token) are encrypted in `secrets/terraform/`. Run Terraform through the wrapper, which decrypts them into a temporary directory and encrypts the state back:
 
 ```bash
-just terraform-init
-just setup-hoth
+just tf plan
+just tf apply
 ```
 
-`just setup-hoth` creates the Ubuntu VM, re-encrypts the agenix secrets and
-runs nixos-anywhere. The installer uses the deploy key for temporary SSH
-access on port 22. It copies Hoth's Terraform-generated host key into the
-NixOS installation for SSH server authentication and agenix decryption.
+Commit and push `secrets/` when the wrapper reports that the state changed.
 
-## Deploy and inspect NixOS
+## Rebuild hoth
 
-```bash
-just deploy-hoth
-just ssh-hoth sudo -n systemctl --failed
-```
+1. `just tf apply` creates an Ubuntu VM with the key in `hosts/hoth/deploy_key.pub` authorized for root.
+2. `just install-hoth` runs nixos-anywhere with the host key from `secrets/hostkeys`. It needs Nix on the machine that runs it.
+3. `just ssh hoth` should then connect as `luke` on port 69 over Tailscale and match `hosts/hoth/known_hosts`.
 
-Both commands connect as `luke` on port 69 over Tailscale and verify the host key against
-[`ssh-hoth/known_hosts`](ssh-hoth/known_hosts). Terraform generates that pin
-and `hoth_pubkey.nix` from the same host key. NixOS builds on Hoth and
-activates with passwordless `sudo`.
+The deploy key is `~/.ssh/hoth_deploy_ed25519`. To rotate it, authorize the new public key in `hosts/hoth/deploy_key.pub`, deploy, and test a fresh login before removing the old key.
 
-If Tailscale is unavailable, open Hoth's web console in Hetzner Cloud and sign in
-as `luke` with the console password. Run `sudo systemctl restart tailscaled` to
-restart Tailscale. NixOS reads the console password hash from
-`secrets/hoth_console_password.age`.
+## When Tailscale is down
 
-To rotate the deploy key on an existing Hoth, authorize the new public key
-over an existing verified connection and test a fresh login before removing
-the old key. Update `hosts/hoth/deploy_key.pub` and deploy the NixOS
-configuration. Terraform's bootstrap settings apply when it creates a VM.
+SSH on hoth only listens on Tailscale. Open hoth's web console in Hetzner Cloud, sign in as `luke` with the console password (`hoth_console_password.age`) and run `sudo systemctl restart tailscaled`.

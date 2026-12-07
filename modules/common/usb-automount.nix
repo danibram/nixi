@@ -7,6 +7,6 @@
     mountPoint = "/mnt";
     user = "root";
     group = "wheel";
-    # notifyCommand = "notify";  # Descomentar para notificaciones Telegram
+    # notifyCommand = "notify";  # Uncomment for Telegram notifications
   };
 }

@@ -85,5 +85,5 @@ echo "Running: $(readlink /run/current-system)"
 REMOTE
 
 tar -C "$stage" -cf - nixi.tar secrets.tar |
-  bash "$root/scripts/nixos-ssh.sh" "$profile" ssh \
+  bash "$root/scripts/nixos-ssh.sh" "$profile" \
     "bash -c $(printf '%q' "$remote") deploy $(printf '%q' "$host") $(printf '%q' "$action")"

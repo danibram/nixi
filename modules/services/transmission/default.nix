@@ -77,10 +77,10 @@ EOF
         PGID = "100";
         TZ = "Europe/Madrid";
         USER = "admin";
-        # TRANSMISSION_WEB_HOME removido - usar UI por defecto
-        # Si quieres usar una UI personalizada como Combustion o Transmission Web Control:
-        # 1. Descarga la UI en /mnt/docker/transmission/config/web-ui/
-        # 2. Descomenta y configura: TRANSMISSION_WEB_HOME = "/config/web-ui/combustion/";
+        # TRANSMISSION_WEB_HOME is unset, so the default UI is used.
+        # For a custom UI such as Combustion or Transmission Web Control:
+        # 1. Download the UI to /mnt/docker/transmission/config/web-ui/
+        # 2. Set TRANSMISSION_WEB_HOME = "/config/web-ui/combustion/";
       };
       environmentFiles = mkIf (cfg.passwordFile != null) [ "/tmp/transmission.env" ];
       extraOptions = [ "--pull=newer" ] ++ (
