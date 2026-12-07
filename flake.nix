@@ -6,7 +6,12 @@
   outputs = { self, nixpkgs }: {
     nixosModules = {
       caddy-proxy = import ./modules/caddy.nix;
+      check-disks = import ./modules/check-disks;
       journal-retention = import ./modules/journal-retention.nix;
+      nfs = import ./modules/nfs.nix;
+      openfan = import ./modules/openfan;
+      tasmota-exporter = import ./modules/tasmota-exporter;
+      usb-automount = import ./modules/usb-automount;
       wireguard-client = import ./modules/wireguard-client.nix;
       wireguard-server = import ./modules/wireguard-server.nix;
     };
