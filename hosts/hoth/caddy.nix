@@ -47,8 +47,11 @@
       };
 
       "photos.dbr.io" = {
-        proxyPass = "http://127.0.0.1:3000";
         extraConfig = ''
+          reverse_proxy http://127.0.0.1:3000 {
+            header_up X-Forwarded-For {client_ip}
+            header_up X-Real-IP {client_ip}
+          }
           handle_errors {
             respond "" {http.error.status_code}
           }
