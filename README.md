@@ -45,3 +45,9 @@ just confirm scarif2  # ...unless you confirm
 After changing `secrets/`, commit and push it, then run `just lock` so `flake.lock` points at that commit. `just lock --update-input nixpkgs` updates other inputs the same way, on scarif.
 
 `just tf plan` and `just tf apply` run Terraform with the decrypted state in a temporary directory and encrypt it back into `secrets/`. See [terraform/README.md](terraform/README.md) to rebuild hoth.
+
+## Disk space on hoth
+
+Every 15 minutes, `hoth-disk-space` checks free space on `/`. Telegram reports changes between normal, warning below 8 GiB and error below 4 GiB. If delivery fails, the next check retries.
+
+Every Monday, `podman-prune` checks the Konae and Immich proxy images. It keeps images in use, the newest older build per service and all builds from the last seven days. It only removes older untagged images. If no container references a service's images, it skips that service. The job leaves volumes, backups and recovery directories alone.

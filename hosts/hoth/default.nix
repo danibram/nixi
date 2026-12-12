@@ -9,6 +9,7 @@
     ./users.nix
     ./caddy.nix
     ./immich-public-proxy.nix
+    ./storage.nix
     ./konae.nix
     ./secrets.nix
     ./vpn.nix
