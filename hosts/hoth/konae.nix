@@ -17,7 +17,9 @@ in
     # Apps and path addresses on konae.app; the editor and owner MCP stay on konae.es.
     domain = "konae.app";
     publicOrigin = "https://app.konae.es";
-    image = "ghcr.io/danibram/konae:0.19.0@sha256:cff792137118b82ea6d472853b0afe2ff60dfe3139b87e589eefdff08f9d2bf9";
+    image = "ghcr.io/danibram/konae:0.20.0@sha256:8cabdb72ddb5701fc3363c3c49304523cf8e2e4dd9ded5d49d448b695551492b";
+    socketActivation = true;
+    editorDir = "/var/lib/konae-editor";
     environmentFile = config.age.secrets.konae_env.path;
     # kamynando2 carries 249 MB of files from the old app, the largest 11 MB.
     fileMaxBytes = 12 * 1024 * 1024;
