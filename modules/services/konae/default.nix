@@ -187,6 +187,9 @@ in
       restartTriggers = cfg.restartTriggers;
       requires = lib.optional cfg.socketActivation "podman-konae.socket";
       after = lib.optional cfg.socketActivation "podman-konae.socket";
+      # Five clean handoffs in ten seconds can trip systemd's default and stop the socket.
+      startLimitIntervalSec = lib.mkIf cfg.socketActivation 10;
+      startLimitBurst = lib.mkIf cfg.socketActivation 15;
       serviceConfig = lib.mkIf cfg.socketActivation {
         Sockets = "podman-konae.socket";
       };
