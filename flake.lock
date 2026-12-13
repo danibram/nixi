@@ -174,10 +174,10 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796647878,
-        "narHash": "sha256-rGJ/CKGBIYaEWsOogb+1pNzUXg6BZVm6hu4lICezW9Y=",
-        "rev": "d935d3d52feff0eb584d38ca891968ae2ef6dd1b",
-        "revCount": 7,
+        "lastModified": 1797119531,
+        "narHash": "sha256-yTeoHxOe24Z6Qaiapvkm4HDOKTHB5vyJpGH9mv+yMLI=",
+        "rev": "600aa994ff9a810f284ec4e632927008ba19d17f",
+        "revCount": 8,
         "type": "git",
         "url": "ssh://git@github.com/danibram/nixi-private.git",
         "ref": "main"

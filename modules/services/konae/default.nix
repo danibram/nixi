@@ -133,14 +133,15 @@ in
 
       environment = {
         KONAE_BIND = "127.0.0.1";
-        KONAE_KERNEL_PORT = toString cfg.port;
-        KONAE_DATA_DIR = "/data";
         KONAE_COPY_DIR = "/copies";
         KONAE_DOMAIN = cfg.domain;
-        KONAE_SCHEME = "https";
         KONAE_TRUSTED_PROXIES = "127.0.0.1";
-        KONAE_ACCOUNT_VERIFICATION = cfg.accountVerification;
         KONAE_MAIL_TRANSPORT = cfg.mailTransport;
+      }
+      // lib.optionalAttrs (cfg.port != 8787) { KONAE_KERNEL_PORT = toString cfg.port; }
+      // lib.optionalAttrs (cfg.domain == "localhost") { KONAE_SCHEME = "https"; }
+      // lib.optionalAttrs (cfg.accountVerification != "local") {
+        KONAE_ACCOUNT_VERIFICATION = cfg.accountVerification;
       }
       // lib.optionalAttrs (cfg.publicOrigin != null) { KONAE_PUBLIC_ORIGIN = cfg.publicOrigin; }
       // lib.optionalAttrs (cfg.fileMaxBytes != null) { KONAE_FILE_MAX_BYTES = toString cfg.fileMaxBytes; }

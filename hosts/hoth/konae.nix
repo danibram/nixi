@@ -1,22 +1,50 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  cfg = config.services.podman-services.konae;
+  cache = pkgs.writeShellScript "konae-019-cache" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils pkgs.jq pkgs.curl ]}
+    ${builtins.readFile ./konae-019-cache.sh}
+  '';
+  reconcile = phase: ''
+    ${pkgs.util-linux}/bin/setpriv --reuid=10001 --regid=10001 --clear-groups \
+      ${cache} ${phase} ${lib.escapeShellArg cfg.dataDir} ${toString cfg.port}
+  '';
+in
 {
   services.podman-services.konae = {
     enable = true;
     # Apps and path addresses on konae.app; the editor and owner MCP stay on konae.es.
     domain = "konae.app";
     publicOrigin = "https://app.konae.es";
-    image = "ghcr.io/danibram/konae:0.18.2@sha256:25a5e8bcacd3ae8604f083286e0c859e42ecbfbd22d74db7cf553380ee538a48";
+    image = "ghcr.io/danibram/konae:0.19.0@sha256:cff792137118b82ea6d472853b0afe2ff60dfe3139b87e589eefdff08f9d2bf9";
     environmentFile = config.age.secrets.konae_env.path;
     # kamynando2 carries 249 MB of files from the old app, the largest 11 MB.
     fileMaxBytes = 12 * 1024 * 1024;
     filesQuotaBytes = 512 * 1024 * 1024;
     # Hash of the encrypted file, not its path: the path names the whole flake
     # source and would restart Konae on every unrelated commit.
-    restartTriggers = [ (builtins.hashFile "sha256" config.age.secrets.konae_env.file) ];
+    restartTriggers = [
+      (builtins.hashFile "sha256" config.age.secrets.konae_env.file)
+      (builtins.hashFile "sha256" config.age.secrets.konae_storage.file)
+    ];
   };
 
-  virtualisation.oci-containers.containers.konae.environment.KONAE_STORAGE_LEASE_SECONDS = "60";
+  virtualisation.oci-containers.containers.konae.environment = {
+    KONAE_STORAGE_LEASE_SECONDS = "60";
+    # Reopening the clinic after a minute of inactivity exceeds the proxy timeout.
+    KONAE_APP_IDLE_SECONDS = "0";
+  };
+
+  systemd.services.podman-konae = lib.mkIf (lib.hasPrefix "ghcr.io/danibram/konae:0.19.0@" cfg.image) {
+    preStart = lib.mkAfter (reconcile "before");
+    postStart = ''
+      if ${pkgs.curl}/bin/curl -fsS --noproxy '*' --retry 90 --retry-delay 1 --retry-connrefused \
+        --max-time 3 -o /dev/null http://127.0.0.1:${toString cfg.port}/_konae/health; then
+        ${reconcile "after"}
+      fi
+    '';
+  };
 
   virtualisation.oci-containers.containers.konae.environmentFiles =
     lib.mkAfter [ config.age.secrets.konae_storage.path ];
