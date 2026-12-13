@@ -16,6 +16,14 @@ in
       description = "Konae container image. Pin to a release tag.";
     };
 
+    socketActivation = lib.mkEnableOption "the inherited loopback listener for compatible Konae images";
+
+    editorDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Host directory containing the installed editor index and versioned assets.";
+    };
+
     port = lib.mkOption {
       type = lib.types.port;
       default = 8787;
@@ -103,6 +111,19 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
+        assertion = !(cfg.socketActivation || cfg.editorDir != null)
+          || !lib.hasPrefix "ghcr.io/danibram/konae:0.19.0@" cfg.image;
+        message = "Upgrade the bundled 0.19.0 image before enabling the inherited listener or external editor.";
+      }
+      {
+        assertion = cfg.editorDir == null || (
+          lib.hasPrefix "/" cfg.editorDir
+          && lib.all (dir: !lib.hasPrefix "${dir}/" "${cfg.editorDir}/"
+            && !lib.hasPrefix "${cfg.editorDir}/" "${dir}/") [ cfg.dataDir cfg.copyDir ]
+        );
+        message = "The external editor must use its own directory outside data and copies.";
+      }
+      {
         assertion = cfg.copyDir != cfg.dataDir
           && !lib.hasPrefix "${cfg.dataDir}/" cfg.copyDir;
         message = "services.podman-services.konae.copyDir must be outside dataDir.";
@@ -124,12 +145,12 @@ in
       extraOptions = [
         "--network=host"
         "--security-opt=no-new-privileges:true"
-      ];
+      ] ++ lib.optional cfg.socketActivation "--preserve-fds=1";
 
       volumes = [
         "${cfg.dataDir}:/data"
         "${cfg.copyDir}:/copies"
-      ];
+      ] ++ lib.optional (cfg.editorDir != null) "${cfg.editorDir}:/editor:ro";
 
       environment = {
         KONAE_BIND = "127.0.0.1";
@@ -138,6 +159,8 @@ in
         KONAE_TRUSTED_PROXIES = "127.0.0.1";
         KONAE_MAIL_TRANSPORT = cfg.mailTransport;
       }
+      // lib.optionalAttrs cfg.socketActivation { KONAE_LISTEN_FD = "3"; }
+      // lib.optionalAttrs (cfg.editorDir != null) { KONAE_EDITOR_DIR = "/editor"; }
       // lib.optionalAttrs (cfg.port != 8787) { KONAE_KERNEL_PORT = toString cfg.port; }
       // lib.optionalAttrs (cfg.domain == "localhost") { KONAE_SCHEME = "https"; }
       // lib.optionalAttrs (cfg.accountVerification != "local") {
@@ -150,6 +173,23 @@ in
       environmentFiles = [ cfg.environmentFile ];
     };
 
-    systemd.services.podman-konae.restartTriggers = cfg.restartTriggers;
+    systemd.sockets.podman-konae = lib.mkIf cfg.socketActivation {
+      wantedBy = [ "sockets.target" ];
+      listenStreams = [ "127.0.0.1:${toString cfg.port}" ];
+      socketConfig = {
+        Accept = false;
+        Backlog = 128;
+        Service = "podman-konae.service";
+      };
+    };
+
+    systemd.services.podman-konae = {
+      restartTriggers = cfg.restartTriggers;
+      requires = lib.optional cfg.socketActivation "podman-konae.socket";
+      after = lib.optional cfg.socketActivation "podman-konae.socket";
+      serviceConfig = lib.mkIf cfg.socketActivation {
+        Sockets = "podman-konae.socket";
+      };
+    };
   };
 }
