@@ -1,6 +1,6 @@
 # caleon - local web UI + Prometheus exporter for the SOREL °CALEON thermostat
 # https://github.com/danibram/caleon
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   cfg = config.services.podman-services.caleon;
@@ -8,6 +8,8 @@ in
 {
   options.services.podman-services.caleon = {
     enable = lib.mkEnableOption "caleon thermostat server";
+
+    telegramAlerts = lib.mkEnableOption "Telegram alerts for Caleon availability and heating";
 
     port = lib.mkOption {
       type = lib.types.port;
@@ -52,6 +54,31 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    systemd.timers.caleon-monitor = lib.mkIf cfg.telegramAlerts {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "1min";
+        OnUnitActiveSec = "1min";
+        AccuracySec = "2s";
+      };
+    };
+
+    systemd.services.caleon-monitor = lib.mkIf cfg.telegramAlerts {
+      description = "Check Caleon readings and send Telegram alerts";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.python3}/bin/python3 ${./monitor.py} ${toString cfg.port}";
+        StateDirectory = "caleon-monitor";
+        StateDirectoryMode = "0700";
+        TimeoutStartSec = "40s";
+        UMask = "0077";
+        NoNewPrivileges = true;
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+      };
+    };
+
     systemd.tmpfiles.rules = [
       "d ${cfg.dataDir} 0750 root root -"
     ];

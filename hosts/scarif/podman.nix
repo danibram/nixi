@@ -49,7 +49,9 @@
     # SOREL °CALEON thermostat: web UI at caleon.local.dbr.io, metrics to Prometheus
     caleon = {
       enable = true;
-      thermostatHost = "10.0.0.101";
+      telegramAlerts = true;
+      image = "localhost/caleon:0.1.7-local.7975354a01";
+      thermostatHost = "10.0.0.103";
     };
   };
 
