@@ -4,6 +4,7 @@
 
 {
   imports = [
+    ../../modules/services/konae/monitor.nix
     ./hardware.nix
     ./binaries.nix
     ./raid.nix

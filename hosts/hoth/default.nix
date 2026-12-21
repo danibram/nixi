@@ -3,6 +3,7 @@
 {
 
   imports = [
+    ../../modules/services/konae/monitor.nix
     ./agenix-decrypt.nix
     ./web-ingress.nix
     ./disk.nix  # Disko disk configuration
