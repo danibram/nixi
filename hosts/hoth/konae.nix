@@ -17,7 +17,7 @@ in
     # Apps and path addresses on konae.app; the editor and owner MCP stay on konae.es.
     domain = "konae.app";
     publicOrigin = "https://app.konae.es";
-    image = "ghcr.io/danibram/konae:0.24.1-pr136-5bcb54c1@sha256:eb510841daf2d939e0eb7bf3f94c41ce702759713cdd70e542646ea343b652b3";
+    image = "localhost/konae:0.24.1-9afe883c@sha256:648eb6b01d1a5381592176d602f47a669b0cab7928c0c89bfd2a9a7df9231749";
     socketActivation = true;
     editorDir = "/var/lib/konae-editor";
     environmentFile = config.age.secrets.konae_env.path;
@@ -31,6 +31,8 @@ in
       (builtins.hashFile "sha256" config.age.secrets.konae_storage.file)
     ];
   };
+
+  virtualisation.oci-containers.containers.konae.extraOptions = lib.mkAfter [ "--stop-timeout=60" ];
 
   virtualisation.oci-containers.containers.konae.environment = {
     KONAE_STORAGE_LEASE_SECONDS = "60";
