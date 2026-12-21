@@ -12,6 +12,7 @@
     ./immich-public-proxy.nix
     ./storage.nix
     ./konae.nix
+    ./konae-drill.nix
     ./secrets.nix
     ./vpn.nix
     ../../modules/common/nix.nix
