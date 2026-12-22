@@ -36,6 +36,8 @@ in
 
   virtualisation.oci-containers.containers.konae.environment = {
     KONAE_STORAGE_LEASE_SECONDS = "60";
+    # Pages keep loading through an S3 stall shorter than this; saves still wait for S3.
+    KONAE_STORAGE_REVALIDATE_SECONDS = "30";
     # Reopening the clinic after a minute of inactivity exceeds the proxy timeout.
     KONAE_APP_IDLE_SECONDS = "0";
   };
