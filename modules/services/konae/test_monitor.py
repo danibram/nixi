@@ -55,7 +55,14 @@ class MonitorTest(unittest.TestCase):
                 dict(kind="s3", lastCutAt=999999, lastSuccessAt=1010000)]
         data = json.dumps({"ok": True, "copies": {"targets": rows}})
         with patch("monitor.request", return_value=(data, None)):
-            self.assertEqual(monitor.public(4900), {"directory": True, "health": True, "s3": False})
+            self.assertEqual(monitor.public(6400), {"directory": True, "health": True, "s3": False})
+
+    def test_a_copy_in_progress_or_retrying_is_not_a_missing_copy(self):
+        rows = [dict(kind="directory", lastCutAt=1000000, lastSuccessAt=1010000, lastError="Retry the copy.", stale=False),
+                dict(kind="s3", lastCutAt=1000000, lastSuccessAt=1010000, stale=True, inProgress=True)]
+        data = json.dumps({"ok": True, "copies": {"targets": rows}})
+        with patch("monitor.request", return_value=(data, None)):
+            self.assertEqual(monitor.public(1000 + 72 * 60), {"directory": True, "health": True, "s3": True})
 
 
 if __name__ == "__main__":

@@ -11,13 +11,15 @@ import time
 APP = "konae-check-5ae999.konae.app"
 HEALTH = "/_konae/health?probe=konae-scarif"
 CLINIC = "kamynando.konae.app"
+# Hourly S3 copies finish about 70 minutes after the previous cut.
+COPY_MAX_AGE_MS = 90 * 60 * 1000
 LABELS = {
     "clinic": "Kamynando no muestra la pantalla de acceso",
     "session": "Falló la prueba de sesión y consulta privada",
     "save": "No se pudo confirmar el guardado de prueba",
     "health": "Konae no responde",
-    "directory": "Copia local fallida o con más de 65 minutos",
-    "s3": "Copia S3 fallida o con más de 65 minutos",
+    "directory": "Sin copia local completa desde hace más de 90 minutos",
+    "s3": "Sin copia completa en S3 desde hace más de 90 minutos",
     "silence": "Sin señal de la sonda externa durante 90 segundos",
     "access": "Kamynando devolvió un error de servidor",
     "google": "Falló el regreso de Google a Kamynando",
@@ -108,8 +110,8 @@ def public(now):
         checks = {"health": report["ok"] is True}
         for key in ("directory", "s3"):
             row = targets.get(key, {})
-            checks[key] = bool(row.get("lastSuccessAt") and not row.get("lastError") and
-                               not row.get("stale") and 0 <= now*1000 - (row.get("lastCutAt") or 0) <= 3900000)
+            checks[key] = bool(row.get("lastSuccessAt") and
+                               0 <= now*1000 - (row.get("lastCutAt") or 0) <= COPY_MAX_AGE_MS)
         return checks
     except Exception:
         return {"health": False}
