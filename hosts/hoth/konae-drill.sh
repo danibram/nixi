@@ -4,7 +4,6 @@ cd /var/lib/konae-drill-tools
 sha256sum --check --status <<'CHECKSUMS'
 7c5bd8512c6e966455b1d198209358b2d191c77a83ab377c4073281065fb855f  minio
 01f866e9c5f9b87c2b09116fa5d7c06695b106242d829a8bb32990c00312e891  mc
-ddc7587a55ad52ee473d62b3a2a7f539b082c1cd43b098c55b23f9d96dae15de  verify-konae
 CHECKSUMS
 test "$(df -PB1 /var/tmp | awk 'END {print $4}')" -gt 8589934592
 dir=$(mktemp -d /var/tmp/konae-restore.XXXXXXXX)
@@ -30,13 +29,12 @@ trap 'kill $!' EXIT
 curl -fs --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:9900/minio/health/ready
 /tools/mc mb lab/konae-restore-drill
 export TMPDIR=/data/destination
-/tools/verify-konae restore --verify-only --from /copies --copy "$1"
+konae restore --verify-only --from /copies --copy "$1"
 SUB
 chmod 644 "$dir/restore"
 /run/current-system/sw/bin/podman run --name konae-verify-copy --rm --pull=never --network=none --cpus=1 --memory=1450m \
   --user 10001:10001 --security-opt=no-new-privileges --timeout=1200 \
   -v "$dir/data:/data" -v "$dir/restore:/restore:ro" -v /var/lib/konae-drill-tools/minio:/tools/minio:ro -v /var/lib/konae-drill-tools/mc:/tools/mc:ro \
-  -v /var/lib/konae-drill-tools/verify-konae:/tools/verify-konae:ro \
   -v /var/lib/konae-copies:/copies:ro -e KONAE_DATA_DIR=/data/destination \
   -e KONAE_COPY_SECRET -e KONAE_STORAGE_SECRET --entrypoint /bin/sh "$image" /restore "$id" \
   >"$dir/out" 2>&1
