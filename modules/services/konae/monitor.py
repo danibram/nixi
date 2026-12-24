@@ -108,8 +108,10 @@ def public(now):
         report = json.loads(request("app.konae.es", HEALTH)[0])
         targets = {row["kind"]: row for row in report["copies"]["targets"]}
         checks = {"health": report["ok"] is True}
-        for key in ("directory", "s3"):
-            row = targets.get(key, {})
+        # With one folder per app, restore points take the place of the copies in S3.
+        rows = {"directory": targets.get("directory", {}),
+                "s3": targets.get("points") or targets.get("s3", {})}
+        for key, row in rows.items():
             checks[key] = bool(row.get("lastSuccessAt") and
                                0 <= now*1000 - (row.get("lastCutAt") or 0) <= COPY_MAX_AGE_MS)
         return checks
