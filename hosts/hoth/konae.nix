@@ -17,7 +17,7 @@ in
     # Apps and path addresses on konae.app; the editor and owner MCP stay on konae.es.
     domain = "konae.app";
     publicOrigin = "https://app.konae.es";
-    image = "ghcr.io/danibram/konae:0.28.0@sha256:31f33e50e918f39d93fd0408b31d524ad29526f0a6048b5a1c96a5c76a79f626";
+    image = "ghcr.io/danibram/konae:0.29.1@sha256:71cc36380baf31a17f647fc6efe7a91ddc2a636d15cf4678889709e1203a174c";
     socketActivation = true;
     editorDir = "/var/lib/konae-editor";
     environmentFile = config.age.secrets.konae_env.path;
