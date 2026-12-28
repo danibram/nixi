@@ -40,6 +40,7 @@ in
     KONAE_STORAGE_REVALIDATE_SECONDS = "30";
     # Reopening the clinic after a minute of inactivity exceeds the proxy timeout.
     KONAE_APP_IDLE_SECONDS = "0";
+    MALLOC_ARENA_MAX = "2";
     MALLOC_TRIM_THRESHOLD_ = "131072";
   };
 
