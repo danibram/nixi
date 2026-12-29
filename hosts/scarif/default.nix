@@ -12,6 +12,7 @@
     ./nas.nix
     ./monitoring.nix
     ./local-web.nix
+    ./konae.nix
     ./users.nix
     ../../modules/common
     ../../modules/services

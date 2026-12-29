@@ -5,7 +5,7 @@ NixOS and nix-darwin configuration for three machines:
 | Host | What it does | Flake output |
 | --- | --- | --- |
 | hoth | Hetzner VPS. Caddy serves Konae, the Immich and copyparty share proxies and other sites behind Cloudflare. WireGuard server for scarif. | `nixosConfigurations.hoth` |
-| scarif | Home NAS. Immich, Vaultwarden, copyparty, Samba, NFS, Grafana and Prometheus, plus the cold-storage pool `tank`. | `nixosConfigurations.scarif` |
+| scarif | Home NAS. Private Konae, Immich, Vaultwarden, copyparty, Samba, NFS, Grafana and Prometheus, plus the cold-storage pool `tank`. | `nixosConfigurations.scarif` |
 | mac | nix-darwin and Home Manager for the laptop. | `darwinConfigurations.mac` |
 
 ## Layout
@@ -45,6 +45,19 @@ just confirm scarif2  # ...unless you confirm
 After changing `secrets/`, commit and push it, then run `just lock` so `flake.lock` points at that commit. `just lock --update-input nixpkgs` updates other inputs the same way, on scarif.
 
 `just tf plan` and `just tf apply` run Terraform with the decrypted state in a temporary directory and encrypt it back into `secrets/`. See [terraform/README.md](terraform/README.md) to rebuild hoth.
+
+## Konae installations
+
+| Host | Editor and owner MCP | App addresses | Access |
+| --- | --- | --- | --- |
+| hoth | `https://app.konae.es` | `*.konae.app` | Cloudflare |
+| scarif | `https://app.local.konae.app` | `*.local.konae.app` | LAN and Tailscale |
+
+Each host pins its image in `hosts/<host>/konae.nix` and keeps its accounts, data and installation keys separate. Both use the Podman module and Caddy proxy in `modules/services/konae/`. The proxy requires either `"public"` or a nonempty list of source networks. On Scarif, Caddy checks the peer address for both the apex and wildcard. The Kernel listens only on loopback.
+
+Point the DNS-only A records for `local.konae.app` and `*.local.konae.app` at Scarif's LAN address. Tailscale clients need the advertised LAN route. The CNAME from `_acme-challenge.local.konae.app` to `_acme-challenge.konae.local.dbr.io` lets Scarif renew the certificate with its existing DNS credentials.
+
+After a switch, check `https://app.local.konae.app/_konae/health` from the LAN and Tailscale. Check the image digest with `just ssh scarif 'sudo podman inspect konae --format "{{.ImageDigest}}"`. The existing `konae-monitor` on Scarif checks Hoth. Scarif writes mail to its local mailbox and keeps hourly copies on the same host.
 
 ## Disk space on hoth
 
