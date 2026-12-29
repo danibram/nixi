@@ -41,6 +41,14 @@ in {
       options = [ "bind" ];
     };
 
+    systemd.services.immich-machine-learning = {
+      environment.XDG_RUNTIME_DIR = "/run/immich-machine-learning";
+      serviceConfig = {
+        RuntimeDirectory = "immich-machine-learning";
+        RuntimeDirectoryMode = "0700";
+      };
+    };
+
     services.immich = {
       enable = true;
       # The separate nixpkgs input pins Immich independently of the system.
