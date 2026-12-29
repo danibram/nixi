@@ -50,8 +50,8 @@
     caleon = {
       enable = true;
       telegramAlerts = true;
-      image = "localhost/caleon:0.1.7-local.7975354a01";
-      thermostatHost = "10.0.0.103";
+      image = "ghcr.io/danibram/caleon:0.1.9";
+      thermostatHost = "10.0.0.3";
     };
   };
 
