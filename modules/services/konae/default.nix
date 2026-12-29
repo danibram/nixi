@@ -12,8 +12,7 @@ in
 
     image = lib.mkOption {
       type = lib.types.str;
-      default = "ghcr.io/danibram/konae:0.2.0";
-      description = "Konae container image. Pin to a release tag.";
+      description = "Konae container image. Pin the release tag and digest.";
     };
 
     socketActivation = lib.mkEnableOption "the inherited loopback listener for compatible Konae images";
@@ -32,8 +31,7 @@ in
 
     domain = lib.mkOption {
       type = lib.types.str;
-      default = "konae.es";
-      description = "KONAE_DOMAIN — app.<domain> for MCP/editor origin, *.<domain> for apps.";
+      description = "KONAE_DOMAIN sets the app suffix and defaults the editor and MCP to app.<domain>.";
     };
 
     publicOrigin = lib.mkOption {

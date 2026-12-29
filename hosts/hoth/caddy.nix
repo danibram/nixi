@@ -1,20 +1,10 @@
 { config, lib, ... }:
 
 let
-  konae = config.services.podman-services.konae;
-  upstream = "127.0.0.1:${toString konae.port}";
-  # A pooled connection can deliver a new POST to the retiring process after it stops accepting.
-  konaeProxy = if konae.socketActivation then ''
-    reverse_proxy ${upstream} {
-      transport http {
-        keepalive off
-      }
-    }
-  '' else "reverse_proxy ${upstream}";
-  konaeSite = zone: { useACMEHost = zone; } // (
-    if konae.socketActivation then { extraConfig = konaeProxy; }
-    else { proxyPass = "http://${upstream}"; }
-  );
+  konae = import ../../modules/services/konae/proxy.nix {
+    cfg = config.services.podman-services.konae;
+    access = "public";
+  };
 in
 {
   # Caddy reverse proxy with Cloudflare DNS challenge
@@ -86,19 +76,19 @@ in
           request_body {
             max_size 26MB
           }
-          ${konaeProxy}
+          ${konae.proxy}
         '';
       };
 
       # The Konae site (home, docs, llms.txt), an app with konae.es as its custom domain.
-      "konae.es" = konaeSite "konae.es";
+      "konae.es" = konae.site "konae.es";
 
       # Path addresses (/p/<name>) live on konae.app; everything else goes to konae.es.
       "konae.app" = {
         useACMEHost = "konae.app";
         extraConfig = ''
           handle /p/* {
-            ${konaeProxy}
+            ${konae.proxy}
           }
           handle {
             redir https://konae.es{uri} permanent
@@ -107,10 +97,10 @@ in
       };
 
       # Names apps held before konae.app; the Kernel redirects them to konae.app.
-      "*.konae.es" = konaeSite "konae.es";
+      "*.konae.es" = konae.site "konae.es";
 
       # Published apps: <slug>.konae.app (or <slug>-xxxxxx when taken).
-      "*.konae.app" = konaeSite "konae.app";
+      "*.konae.app" = konae.site "konae.app";
     };
   };
 
