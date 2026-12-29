@@ -51,13 +51,18 @@ After changing `secrets/`, commit and push it, then run `just lock` so `flake.lo
 | Host | Editor and owner MCP | App addresses | Access |
 | --- | --- | --- | --- |
 | hoth | `https://app.konae.es` | `*.konae.app` | Cloudflare |
-| scarif | `https://app.local.konae.app` | `*.local.konae.app` | LAN and Tailscale |
+| scarif | `https://app.local.konae.es` | `*.local.konae.app` | LAN and Tailscale |
 
-Each host pins its image in `hosts/<host>/konae.nix` and keeps its accounts, data and installation keys separate. Both use the Podman module and Caddy proxy in `modules/services/konae/`. The proxy requires either `"public"` or a nonempty list of source networks. On Scarif, Caddy checks the peer address for both the apex and wildcard. The Kernel listens only on loopback.
+Each host pins its image in `hosts/<host>/konae.nix` and keeps its accounts, data and installation keys separate. Both use the Podman module and Caddy proxy in `modules/services/konae/`. The proxy requires either `"public"` or a nonempty list of source networks. On Scarif, Caddy checks the peer address for the editor, app domain and wildcard. The Kernel listens only on loopback.
 
-Point the DNS-only A records for `local.konae.app` and `*.local.konae.app` at Scarif's LAN address. Tailscale clients need the advertised LAN route. The CNAME from `_acme-challenge.local.konae.app` to `_acme-challenge.konae.local.dbr.io` lets Scarif renew the certificate with its existing DNS credentials.
+Point the DNS-only A records for `app.local.konae.es`, `local.konae.app` and `*.local.konae.app` at Scarif's LAN address, `10.0.0.2`. Tailscale clients need the advertised LAN route. These CNAME records let Scarif renew both certificates with its existing DNS credentials.
 
-After a switch, check `https://app.local.konae.app/_konae/health` from the LAN and Tailscale. Check the image digest with `just ssh scarif 'sudo podman inspect konae --format "{{.ImageDigest}}"`. The existing `konae-monitor` on Scarif checks Hoth. Scarif writes mail to its local mailbox and keeps hourly copies on the same host.
+| ACME challenge | CNAME target |
+| --- | --- |
+| `_acme-challenge.local.konae.es` | `_acme-challenge.konae-es.local.dbr.io` |
+| `_acme-challenge.local.konae.app` | `_acme-challenge.konae.local.dbr.io` |
+
+After a switch, check `https://app.local.konae.es/_konae/health` from the LAN and Tailscale. Check the image digest with `just ssh scarif 'sudo podman inspect konae --format "{{.ImageDigest}}"`. The existing `konae-monitor` on Scarif checks Hoth. Scarif writes mail to its local mailbox and keeps hourly copies on the same host.
 
 ## Disk space on hoth
 
