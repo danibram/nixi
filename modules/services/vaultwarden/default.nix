@@ -46,7 +46,7 @@ in
     ];
 
     virtualisation.oci-containers.containers.vaultwarden = {
-      image = "vaultwarden/server:1.37.5";
+      image = "vaultwarden/server:1.38.0@sha256:56a42f2a8c00a9cdc4ba9e4bcbbe752799d2fa602544b380aa487ca1013ff950";
       autoStart = true;
 
       ports = [
