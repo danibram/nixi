@@ -87,3 +87,23 @@ Every Sunday at 04:00 local time, `backup-to-tank` waits for the monthly scrub i
 For recovery, decrypt the selected archive with age and the recovery identity into an empty private directory. Check the restored database before replacing application data. Keep Caleon's credentials key with its database. Use the Konae copy and revocations together.
 
 Check `systemctl list-timers 'backup-to-tank*' 'tank-backup-age*' 'zfs-scrub-tank*'` and `journalctl -u backup-to-tank`. The daily check uses the last successful run, or the installation date until the first success. Telegram reports failed jobs and gaps over eight days. Run the tests with `python3 -B -m unittest discover -s modules/cold-backup` and age and ssh-keygen on PATH.
+
+## Caleon on scarif
+
+The Sunday 04:00 `backup-to-tank` job saves an online SQLite snapshot, local settings, the credentials key when present and the thermostat's JSON backups. It writes encrypted archives to `/mnt/tank/caleon` while the pool is already mounted. Both the host key and the recovery key used for Vaultwarden can decrypt them. Before publishing each archive, the job decrypts it, compares every file and checks SQLite integrity. It retains eight successful copies.
+
+To rehearse recovery, use a copy of an archive obtained during a scheduled maintenance window. Set `ARCHIVE` and `IDENTITY` to absolute paths outside the checkout. Work in a private directory on encrypted storage.
+
+```sh
+umask 077
+restore=$(mktemp -d)
+age -d -i "$IDENTITY" -o "$restore/caleon.tar.gz" "$ARCHIVE" &&
+  tar -xzf "$restore/caleon.tar.gz" -C "$restore" &&
+  sqlite3 -readonly "$restore/history.sqlite" 'PRAGMA integrity_check'
+```
+
+Expect `ok`. Keep the matching `secrets.key` with the database. A live recovery requires stopping `podman-caleon`, preserving the previous data directory including WAL files, and restoring into an empty directory with the original permissions. Remove the temporary plaintext after verification.
+
+On Mondays from 09:00 local time, `caleon-monitor` sends the previous week's summary through `notify`. It retries unconfirmed deliveries on the next timer tick that Monday. The marker in `/var/lib/caleon-monitor/week` records the start date of the last confirmed week.
+
+Run `python3 -B -m unittest discover -s modules/services/caleon` to test alerts and reports against a temporary database and a fake notifier.

@@ -40,6 +40,7 @@
     caleon = {
       enable = true;
       telegramAlerts = true;
+      weeklyReport = true;
       image = "ghcr.io/danibram/caleon:0.1.9";
       thermostatHost = "10.0.0.3";
     };
