@@ -5,7 +5,7 @@
   # over the WireGuard overlay (10.200.200.2 = scarif host-side wg peer).
   services.podman-services.immich-public-proxy = {
     enable = true;
-    image = "ghcr.io/danibram/immich-proxy-go:1.24.0@sha256:1b6556689b6a1204a849409963e43f6cb04e7b3375ee1b360dac4279dc8dc40b";
+    image = "ghcr.io/danibram/immich-proxy-go:1.25.1@sha256:96a25b73c56034fdd655a83609d5b262c4ebd1a19980f76e94eab26cd35e23c8";
     port = 3000;
     cookieSecretFile = config.age.secrets.immich_proxy_cookie_secret.path;
     settings = {
