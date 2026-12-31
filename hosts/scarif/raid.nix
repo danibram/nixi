@@ -18,9 +18,36 @@ Device: $ZEVENT_VDEV_PATH}"
 
   tankLock = "${pkgs.util-linux}/bin/flock --no-fork /run/lock/tank-maintenance.lock";
 
+  recoveryRecipient = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDnXSnUYzBAcEBLlbRwaiwHATTfdQEAqJJURN755MjxG";
+
+  apps = config.services.podman-services;
+  backupApp = pkgs.writeShellApplication {
+    name = "backup-application";
+    runtimeInputs = [ pkgs.age ];
+    text = ''
+      export TMPDIR=/var/tmp
+      exec ${pkgs.python3}/bin/python3 ${../../modules/cold-backup/backup.py} \
+        "$1" "$2" /etc/ssh/ssh_host_ed25519_key ${lib.escapeShellArg recoveryRecipient} "$3"
+    '';
+  };
+
+  saveApp = name: source: lib.optionalString apps.${name}.enable ''
+    ${lib.getExe backupApp} ${lib.escapeShellArg source} /mnt/tank/${name} ${name} || status=$?
+  '';
+
+  mirrorImmich = pkgs.writeShellApplication {
+    name = "mirror-immich";
+    runtimeInputs = with pkgs; [ util-linux zfs rsync gzip ];
+    text = ''
+      exec ${pkgs.python3}/bin/python3 ${../../modules/cold-backup/immich.py} \
+        ${lib.escapeShellArg apps.immich.mediaLocation} \
+        ${lib.escapeShellArg config.fileSystems."/mnt/docker".device} "$@"
+    '';
+  };
+
   backupVaultwarden = pkgs.writeShellApplication {
     name = "backup-vaultwarden";
-    runtimeInputs = with pkgs; [ age coreutils gnutar gzip sqlite systemd ];
+    runtimeInputs = with pkgs; [ age coreutils gnutar gzip gnugrep sqlite systemd ];
     text = ''
       dataDir=$1
       backupDir=$2
@@ -62,7 +89,9 @@ Device: $ZEVENT_VDEV_PATH}"
       pendingArchive=$(mktemp "$backupDir/.vaultwarden.XXXXXXXX")
       tar -C "$snapshot" --exclude=./db.sqlite3-shm -czf - . |
         age -R /etc/ssh/ssh_host_ed25519_key.pub \
-          -r 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDnXSnUYzBAcEBLlbRwaiwHATTfdQEAqJJURN755MjxG' > "$pendingArchive"
+          -r ${lib.escapeShellArg recoveryRecipient} > "$pendingArchive"
+      age -d -i /etc/ssh/ssh_host_ed25519_key "$pendingArchive" |
+        tar -tzf - | grep -Fx ./db.sqlite3 >/dev/null
       archive="$backupDir/vaultwarden-$(date -u +%Y%m%dT%H%M%S.%NZ).tar.gz.age"
       mv -T -- "$pendingArchive" "$archive"
       pendingArchive=
@@ -79,6 +108,8 @@ in
   # The pool is intentionally kept exported most of the time to allow disk sleep.
   systemd.tmpfiles.rules = [
     "d /mnt/tank 0755 root root -"
+    "d /var/lib/tank-backup 0700 root root -"
+    "f /var/lib/tank-backup/installed 0600 root root -"
   ];
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -105,9 +136,12 @@ in
 
   # Weekly backup to cold storage
   systemd.services.backup-to-tank = {
-    description = "Weekly backup of Immich and Vaultwarden to tank";
+    description = "Weekly backup of Immich, Vaultwarden, Caleon, Konae and copyparty shares to tank";
+    unitConfig.RequiresMountsFor = [ "/mnt/docker" ];
+    onFailure = [ "tank-failure@%n.service" ];
     serviceConfig = {
       Type = "oneshot";
+      ExecStartPost = "${pkgs.coreutils}/bin/touch /var/lib/tank-backup/last-success";
       ExecStart = let
         backupScript = pkgs.writeShellScript "backup-workflow" ''
           set -eu # Stop the script if anything fails
@@ -147,7 +181,10 @@ in
               /mnt/tank/vaultwarden podman-vaultwarden.service || status=$?
           ''}
 
-          ${pkgs.rsync}/bin/rsync -av --delete /mnt/docker/immich/ /mnt/tank/immich/ || status=$?
+          ${saveApp "caleon" apps.caleon.dataDir}
+          ${saveApp "konae" apps.konae.copyDir}
+          ${saveApp "copyparty" apps.copyparty.configDir}
+          ${lib.getExe mirrorImmich} /mnt/tank/immich || status=$?
           exit "$status"
         '';
       in "${tankLock} ${backupScript}";
@@ -162,23 +199,56 @@ in
     };
   };
 
+  systemd.services."tank-failure@" = {
+    description = "Report a failed tank job";
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "1min";
+      ExecStart = "${pkgs.writeShellScript "tank-alert" ''
+        set -euo pipefail
+        /run/current-system/sw/bin/notify -t "Error de copia o mantenimiento" -s error \
+          -m "Revisa en scarif la unidad $1" | ${pkgs.jq}/bin/jq -e '.ok == true' >/dev/null
+      ''} %i";
+    };
+  };
+
+  systemd.services.tank-backup-age = {
+    description = "Check time since last complete tank backup without accessing the pool";
+    onFailure = [ "tank-failure@%n.service" ];
+    startAt = "daily";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      cd /var/lib/tank-backup
+      stamp=last-success
+      if [ ! -e "$stamp" ]; then stamp=installed; fi
+      age=$(( $(date +%s) - $(stat -c %Y "$stamp") ))
+      if [ "$age" -lt 0 ] || [ "$age" -gt 691200 ]; then
+        echo "No verified weekly backup in the last eight days." >&2
+        exit 1
+      fi
+    '';
+  };
+  systemd.timers.tank-backup-age.timerConfig.Persistent = true;
+
   # Monthly scrub of cold storage
   services.zfs.autoScrub.enable = false;
   systemd.services.zfs-scrub-tank = {
     description = "Monthly ZFS scrub of the 32 TB RAID";
+    onFailure = [ "tank-failure@%n.service" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = let
         scrubScript = pkgs.writeShellScript "monthly-scrub" ''
+          set -eu
           echo "Starting monthly maintenance..."
           ${pkgs.zfs}/bin/zpool import tank
+          trap '${pkgs.zfs}/bin/zpool export tank' EXIT
 
           # '-w' makes the script wait until the scrub finishes
           echo "Running scrub (this can take hours)..."
           ${pkgs.zfs}/bin/zpool scrub -w tank
 
           echo "Maintenance finished. Exporting pool..."
-          ${pkgs.zfs}/bin/zpool export tank
         '';
       in "${tankLock} ${scrubScript}";
     };
