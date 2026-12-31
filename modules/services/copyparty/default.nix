@@ -20,7 +20,7 @@ in {
     enable = lib.mkEnableOption "Private file browser with public expiring shares";
     image = lib.mkOption {
       type = lib.types.str;
-      default = "copyparty/ac:1.20.26@sha256:b2054d65e05daa8982ca17c26b12b74315c0ce586a03ff9018a59c80731b9e19";
+      default = "copyparty/ac:1.20.29@sha256:49ce86721f5506dbc4338c565a9a078c93d3ea5d582bfce6b2f0575cffa7b9b1";
       description = "Version and digest of the official copyparty image";
     };
     configDir = lib.mkOption {
