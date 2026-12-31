@@ -1,5 +1,6 @@
 """Read Caleon's cached snapshot and report incident transitions through notify."""
 
+import datetime as dt
 import http.client
 import json
 import os
@@ -156,5 +157,8 @@ if __name__ == "__main__":
                     f"Caleon lee {len(data['rooms'])} habitaciones.")
     else:
         ok = tick(Path(os.environ["STATE_DIRECTORY"]) / "state.json", data, now)
+        if ok and len(sys.argv) == 3:
+            from weekly import deliver
+            ok = deliver(os.environ["STATE_DIRECTORY"], sys.argv[2], dt.datetime.now(), notify)
     if not ok:
         sys.exit("Telegram did not confirm delivery")
