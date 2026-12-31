@@ -84,7 +84,7 @@ in
       port = lib.mkOption {
         type = lib.types.port;
         default = 9180;
-        description = "Port of the metrics listener. It binds on all interfaces; allowFrom and the firewall restrict it.";
+        description = "Metrics port. Without a firewall interface, Caddy binds to loopback.";
       };
 
       allowFrom = lib.mkOption {
@@ -216,7 +216,7 @@ in
       ) // lib.optionalAttrs cfg.metrics.enable {
         # remote_ip checks the connecting address, not CF-Connecting-IP.
         "http://:${toString cfg.metrics.port}" = {
-          extraConfig = ''
+          extraConfig = lib.optionalString (cfg.metrics.firewallInterface == null) "bind 127.0.0.1\n" + ''
             @denied not remote_ip ${lib.concatStringsSep " " cfg.metrics.allowFrom}
             respond @denied 403
             metrics /metrics

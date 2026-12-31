@@ -2,10 +2,8 @@
 # HTTPS sites and Samba. Immich is only reachable through Caddy
 # (photos.local.dbr.io) and, for hoth, through wg0.
 #
-# tailscaled puts `-i tailscale0 -j ACCEPT` in its ts-input chain before
-# nixos-fw, so the tailscale0 rules below do not restrict anything: every port
-# that listens beyond loopback is reachable from the tailnet. Only Tailscale's
-# access rules limit that.
+# tailnet-ingress applies the tailscale0 port list before ts-input accepts
+# local traffic. The NixOS firewall alone runs too late for that interface.
 { network, ... }:
 
 let

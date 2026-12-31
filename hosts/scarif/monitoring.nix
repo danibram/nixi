@@ -61,7 +61,7 @@
         interval = "2min";
         services = [
           # Core services
-          "immich.service"
+          "immich-server.service"
           "immich-machine-learning.service"
           # Databases
           "postgresql.service"
@@ -70,7 +70,6 @@
           "prometheus.service"
           "prometheus-node-exporter.service"
           # Other
-          "homepage-dashboard.service"
           "caddy.service"
         ];
       };

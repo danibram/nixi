@@ -8,6 +8,7 @@
     ./hardware.nix
     ./binaries.nix
     ./raid.nix
+    ../../modules/journal-retention.nix
     ./podman.nix
     ./nas.nix
     ./monitoring.nix
@@ -68,6 +69,8 @@
 
   # Safety: ensure GRUB is not accidentally enabled elsewhere
   boot.loader.grub.enable = false;
+
+  services.openssh.settings.KbdInteractiveAuthentication = false;
 
   services.tailscale = {
     enable = true;
@@ -149,9 +152,9 @@
 
   services.nfs-server = {
     enable = true;
-    firewallInterfaces = [ network.scarif.lanInterface "tailscale0" ];
+    firewallInterfaces = [ network.scarif.lanInterface ];
     exportPath = "/mnt/media";
-    allowedNetwork = "10.0.0.0/24";
+    allowedNetwork = "10.0.0.103/32";
     async = true;  # Faster writes; a crash can lose the last seconds of writes
 
     # Security: map all clients to luke:users

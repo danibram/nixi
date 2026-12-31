@@ -33,12 +33,15 @@
 
       # caleon - SOREL °CALEON thermostat (no auth: Tailscale/LAN only)
       "caleon.local.dbr.io" = {
-        proxyPass = "http://127.0.0.1:${toString config.services.podman-services.caleon.port}";
-      };
-
-      # Transmission - BitTorrent Client
-      "torrent.local.dbr.io" = {
-        proxyPass = "http://127.0.0.1:9091";
+        extraConfig = ''
+          @private remote_ip 10.0.0.0/24 100.64.0.0/10 fd7a:115c:a1e0::/48
+          handle @private {
+            reverse_proxy http://127.0.0.1:${toString config.services.podman-services.caleon.port}
+          }
+          handle {
+            respond 403
+          }
+        '';
       };
     };
   };

@@ -23,16 +23,6 @@
       domain = "https://vw.local.dbr.io";
     };
 
-    # Transmission configuration
-    transmission = {
-      enable = false;
-      passwordFile = config.age.secrets.transmission_rpc_password.path;
-      configDir = "/mnt/docker/transmission/config";
-      downloadsDir = "/mnt/media";
-      useVpnNamespace = true;
-      vpnNamespace = "wg_client";
-    };
-
     # Copyparty configuration
     copyparty = {
       enable = true;
@@ -61,11 +51,6 @@
   # Secrets for Podman services
   age.secrets.immich_db_password = {
     file = "${inputs.secrets}/immich_db_password.age";
-    mode = "0400";
-  };
-
-  age.secrets.transmission_rpc_password = {
-    file = "${inputs.secrets}/transmission_rpc_password.age";
     mode = "0400";
   };
 }

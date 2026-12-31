@@ -69,3 +69,21 @@ After a switch, check `https://app.local.konae.es/_konae/health` from the LAN an
 Every 15 minutes, `hoth-disk-space` checks free space on `/`. Telegram reports changes between normal, warning below 8 GiB and error below 4 GiB. If delivery fails, the next check retries.
 
 Every Monday, `podman-prune` checks the Konae and Immich proxy images. It keeps images in use, the newest older build per service and all builds from the last seven days. It only removes older untagged images. If no container references a service's images, it skips that service. The job leaves volumes, backups and recovery directories alone.
+
+## Network access
+
+Both hosts load `tailnet-ingress` before Tailscale. The nftables input chain reads the TCP and UDP port lists on the Tailscale interface. Hoth accepts SSH. Scarif also accepts web and Samba traffic. The chain leaves forwarded subnet traffic to Tailscale policy. Caddy limits the thermostat site to LAN and Tailscale addresses. These rules do not distinguish individual tailnet devices.
+
+Scarif exports `/mnt/media` to one LAN IPv4 address. Reserve that address for the client in DHCP. If the address changes, update `services.nfs-server.allowedNetwork` and check `sudo exportfs -s` during the trial.
+
+## Weekly backups on scarif
+
+Every Sunday at 04:00 local time, `backup-to-tank` waits for the monthly scrub if necessary. It checks the mounted pool before writing. Leave the pool exported outside scheduled maintenance.
+
+- Immich checks the source volume, library markers, media and a PostgreSQL dump less than 36 hours old. A dry run aborts if rsync would delete more than 1,000 entries. The job takes a ZFS snapshot before syncing and keeps the last eight matching snapshots after a successful sync. If the mirror fails, inspect the source and the latest snapshot before retrying.
+- Vaultwarden stops for the local copy. The job checks SQLite and reads the encrypted archive before publishing it.
+- Caleon, private Konae and copyparty each keep eight verified encrypted archives. The job restores every file into a temporary directory, compares hashes and checks SQLite. Copyparty covers `shares.db`. The files under `/mnt/media` need a separate backup.
+
+For recovery, decrypt the selected archive with age and the recovery identity into an empty private directory. Check the restored database before replacing application data. Keep Caleon's credentials key with its database. Use the Konae copy and revocations together.
+
+Check `systemctl list-timers 'backup-to-tank*' 'tank-backup-age*' 'zfs-scrub-tank*'` and `journalctl -u backup-to-tank`. The daily check uses the last successful run, or the installation date until the first success. Telegram reports failed jobs and gaps over eight days. Run the tests with `python3 -B -m unittest discover -s modules/cold-backup` and age and ssh-keygen on PATH.

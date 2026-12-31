@@ -27,6 +27,7 @@
       agenix.nixosModules.default
       disko.nixosModules.disko
       home-manager.nixosModules.home-manager
+      ./modules/common/tailnet-ingress.nix
       ./modules/telegram-notify
     ];
   in {

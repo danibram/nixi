@@ -266,6 +266,7 @@ in {
       exporters = {
         node = mkIf cfg.enableNodeExporter {
           enable = true;
+          listenAddress = "127.0.0.1";
           enabledCollectors = [
             # NOTE: "systemd" collector removed - causes constant D-Bus polling
             # preventing CPU from entering C-states. Use textfile collector instead
@@ -309,6 +310,7 @@ in {
 
         wireguard = mkIf cfg.enableWireguardExporter {
           enable = true;
+          listenAddress = "127.0.0.1";
           # Map peer pubkeys to human-readable names in metrics labels.
           # File at /etc/wireguard/peers.conf; format: "<pubkey>=<name>".
           withRemoteIp = true;
@@ -316,6 +318,7 @@ in {
 
         blackbox = mkIf cfg.enableBlackboxExporter {
           enable = true;
+          listenAddress = "127.0.0.1";
           configFile = pkgs.writeText "blackbox.yml" (builtins.toJSON {
             modules = {
               http_2xx = {
