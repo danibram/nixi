@@ -104,6 +104,4 @@ age -d -i "$IDENTITY" -o "$restore/caleon.tar.gz" "$ARCHIVE" &&
 
 Expect `ok`. Keep the matching `secrets.key` with the database. A live recovery requires stopping `podman-caleon`, preserving the previous data directory including WAL files, and restoring into an empty directory with the original permissions. Remove the temporary plaintext after verification.
 
-On Mondays from 09:00 local time, `caleon-monitor` sends the previous week's summary through `notify`. It retries unconfirmed deliveries on the next timer tick that Monday. The marker in `/var/lib/caleon-monitor/week` records the start date of the last confirmed week.
-
-Run `python3 -B -m unittest discover -s modules/services/caleon` to test alerts and reports against a temporary database and a fake notifier.
+Run `python3 -B -m unittest discover -s modules/services/caleon` to test alerts with a fake notifier.

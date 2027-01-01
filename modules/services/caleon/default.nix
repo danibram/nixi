@@ -9,8 +9,6 @@ in
   options.services.podman-services.caleon = {
     enable = lib.mkEnableOption "caleon thermostat server";
 
-    weeklyReport = lib.mkEnableOption "Weekly Caleon summary through notify";
-
     telegramAlerts = lib.mkEnableOption "Telegram alerts for Caleon availability and heating";
 
     port = lib.mkOption {
@@ -69,8 +67,7 @@ in
       description = "Check Caleon readings and send Telegram alerts";
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${pkgs.python3}/bin/python3 -B ${./.}/monitor.py ${toString cfg.port}"
-          + lib.optionalString cfg.weeklyReport " ${cfg.dataDir}/history.sqlite";
+        ExecStart = "${pkgs.python3}/bin/python3 ${./monitor.py} ${toString cfg.port}";
         StateDirectory = "caleon-monitor";
         StateDirectoryMode = "0700";
         TimeoutStartSec = "40s";
